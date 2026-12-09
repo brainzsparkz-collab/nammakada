@@ -17,19 +17,52 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
+from whatsapp_cloud import (
+    get_waba_config,
+    send_otp_message,
+    send_whatsapp_interactive,
+    send_whatsapp_text,
+    verify_meta_signature,
+)
+
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(ROOT_DIR, "nammalocal.db")
 PORT = int(os.environ.get("PORT", "8080"))
 SECRET_KEY = os.environ.get("NAMMALOCAL_SECRET", "nammalocal-dev-secret-key").encode("utf-8")
-PLATFORM_WA_NUMBER = "919000000000"
+PLATFORM_WA_NUMBER = get_waba_config()["platform_number"]
 
 # In-memory session token store: token -> biz_id
 SESSIONS: dict[str, str] = {}
+OTP_VERIFIED_TOKENS: dict[str, dict] = {}
 RATE_CACHE: dict[str, list[float]] = {}
 
 MOBILE_RE = re.compile(r"^[6-9]\d{9}$")
 FSSAI_RE = re.compile(r"^\d{14}$")
 PIN_RE = re.compile(r"^\d{4}$")
+OTP_RE = re.compile(r"^\d{6}$")
+
+
+def hash_pin(pin: str) -> str:
+    salt = secrets.token_hex(8)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt.encode("utf-8"), 10000).hex()
+    return f"pbkdf2:{salt}:{digest}"
+
+
+def verify_pin(pin: str, stored: str) -> bool:
+    if not stored:
+        return False
+    if stored.startswith("pbkdf2:"):
+        parts = stored.split(":", 2)
+        if len(parts) != 3:
+            return False
+        _, salt, expected = parts
+        digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt.encode("utf-8"), 10000).hex()
+        return hmac.compare_digest(digest, expected)
+    return hmac.compare_digest(str(stored), str(pin))
+
+
+def hash_otp(phone: str, code: str) -> str:
+    return hmac.new(SECRET_KEY, f"otp:{phone}:{code}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def check_rate_limit(key: str, max_hits: int = 2, window_sec: int = 600) -> bool:
@@ -112,6 +145,24 @@ def init_db(seed_businesses: list[dict] | None = None, seed_orders: list[dict] |
             items_json TEXT NOT NULL,
             total REAL NOT NULL,
             FOREIGN KEY (biz_id) REFERENCES businesses(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS otp_codes (
+            phone TEXT PRIMARY KEY,
+            code_hash TEXT NOT NULL,
+            expires_at REAL NOT NULL,
+            attempts INTEGER DEFAULT 0,
+            purpose TEXT DEFAULT 'owner_login'
+        );
+
+        CREATE TABLE IF NOT EXISTS wa_webhook_events (
+            id TEXT PRIMARY KEY,
+            direction TEXT NOT NULL,
+            from_phone TEXT,
+            to_phone TEXT,
+            summary TEXT,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
         );
         """
     )
@@ -265,7 +316,37 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/health":
-            return self._send_json({"ok": True, "service": "NammaLocal"})
+            return self._send_json({"ok": True, "service": "LocalMarket"})
+
+        if path == "/api/whatsapp/status":
+            cfg = get_waba_config()
+            conn = get_db()
+            events = conn.execute(
+                "SELECT id, direction, from_phone, to_phone, summary, created_at FROM wa_webhook_events ORDER BY created_at DESC LIMIT 20"
+            ).fetchall()
+            conn.close()
+            return self._send_json({
+                "configured": cfg["configured"],
+                "mode": "live" if cfg["configured"] else "sandbox",
+                "platformNumber": cfg["platform_number"],
+                "recentEvents": [dict(r) for r in events],
+            })
+
+        if path == "/api/webhooks/whatsapp":
+            qs = parse_qs(parsed.query)
+            mode = (qs.get("hub.mode") or [""])[0]
+            token = (qs.get("hub.verify_token") or [""])[0]
+            challenge = (qs.get("hub.challenge") or [""])[0]
+            cfg = get_waba_config()
+            if mode == "subscribe" and hmac.compare_digest(token, cfg["verify_token"]):
+                raw = challenge.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            return self._send_json({"error": "Webhook verification failed."}, 403)
 
         if path == "/api/bootstrap":
             conn = get_db()
@@ -340,7 +421,12 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        body = self._read_json_body()
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw_body = self.rfile.read(length) if length > 0 else b"{}"
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            body = {}
 
         if path == "/api/seed-init":
             init_db(body.get("businesses", []), body.get("orders", []))
@@ -353,7 +439,7 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
             rows = conn.execute("SELECT * FROM businesses").fetchall()
             matched = None
             for r in rows:
-                if (r["phone"] == identifier or (r["email"] or "").lower() == identifier) and r["pin"] == pin:
+                if (r["phone"] == identifier or (r["email"] or "").lower() == identifier) and verify_pin(pin, r["pin"]):
                     matched = r
                     break
             if not matched:
@@ -367,6 +453,262 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
                 "token": token,
                 "business": row_to_business(matched, [row_to_item(i) for i in item_rows], include_private=True),
             })
+
+        if path == "/api/auth/otp/send":
+            phone = re.sub(r"\D", "", str(body.get("phone", "")))[-10:]
+            purpose = sanitize_text(body.get("purpose", "owner_login"), 30)
+            channel = sanitize_text(body.get("channel", "whatsapp"), 16)
+            if not MOBILE_RE.match(phone):
+                return self._send_json({"error": "Valid 10-digit Indian mobile number required."}, 400)
+            if not check_rate_limit(f"otp:{phone}", max_hits=3, window_sec=600):
+                return self._send_json({"error": "Too many OTP requests. Please wait 10 minutes."}, 429)
+
+            code = f"{secrets.randbelow(900000) + 100000}"
+            expires_at = time.time() + 300  # 5 minutes
+            conn = get_db()
+            conn.execute(
+                """
+                INSERT INTO otp_codes (phone, code_hash, expires_at, attempts, purpose)
+                VALUES (?, ?, ?, 0, ?)
+                ON CONFLICT(phone) DO UPDATE SET
+                    code_hash = excluded.code_hash,
+                    expires_at = excluded.expires_at,
+                    attempts = 0,
+                    purpose = excluded.purpose
+                """,
+                (phone, hash_otp(phone, code), expires_at, purpose),
+            )
+            conn.commit()
+            conn.close()
+
+            delivery = send_otp_message(phone, code, channel=channel)
+            resp_payload = {
+                "ok": bool(delivery.get("ok")),
+                "mode": delivery.get("mode", "sandbox"),
+                "expiresInSec": 300,
+                "message": f"6-digit code sent via {channel.upper()} to +91 {phone}.",
+            }
+            if delivery.get("dev_otp"):
+                resp_payload["devOtpPreview"] = delivery["dev_otp"]
+            return self._send_json(resp_payload)
+
+        if path == "/api/auth/otp/verify":
+            phone = re.sub(r"\D", "", str(body.get("phone", "")))[-10:]
+            code = re.sub(r"\D", "", str(body.get("code", "")))
+            purpose = sanitize_text(body.get("purpose", "owner_login"), 30)
+            if not MOBILE_RE.match(phone) or not OTP_RE.match(code):
+                return self._send_json({"error": "Valid 10-digit mobile and 6-digit OTP required."}, 400)
+
+            conn = get_db()
+            row = conn.execute("SELECT * FROM otp_codes WHERE phone = ?", (phone,)).fetchone()
+            if not row:
+                conn.close()
+                return self._send_json({"error": "No active OTP for this number. Please request a new code."}, 400)
+            if time.time() > float(row["expires_at"]):
+                conn.execute("DELETE FROM otp_codes WHERE phone = ?", (phone,))
+                conn.commit()
+                conn.close()
+                return self._send_json({"error": "OTP expired. Please request a new code."}, 400)
+            if int(row["attempts"]) >= 5:
+                conn.close()
+                return self._send_json({"error": "Too many wrong attempts. Request a new OTP."}, 429)
+
+            if not hmac.compare_digest(row["code_hash"], hash_otp(phone, code)):
+                conn.execute("UPDATE otp_codes SET attempts = attempts + 1 WHERE phone = ?", (phone,))
+                conn.commit()
+                conn.close()
+                return self._send_json({"error": "Incorrect 6-digit OTP."}, 401)
+
+            conn.execute("DELETE FROM otp_codes WHERE phone = ?", (phone,))
+            conn.commit()
+
+            verified_token = secrets.token_urlsafe(24)
+            OTP_VERIFIED_TOKENS[verified_token] = {"phone": phone, "purpose": purpose, "exp": time.time() + 900}
+
+            if purpose == "owner_login":
+                biz_row = conn.execute("SELECT * FROM businesses WHERE phone = ?", (phone,)).fetchone()
+                if biz_row:
+                    item_rows = conn.execute("SELECT * FROM items WHERE biz_id = ?", (biz_row["id"],)).fetchall()
+                    conn.close()
+                    session_token = secrets.token_urlsafe(24)
+                    SESSIONS[session_token] = biz_row["id"]
+                    return self._send_json({
+                        "ok": True,
+                        "verifiedToken": verified_token,
+                        "token": session_token,
+                        "business": row_to_business(biz_row, [row_to_item(i) for i in item_rows], include_private=True),
+                    })
+                conn.close()
+                return self._send_json({
+                    "ok": True,
+                    "needsSignup": True,
+                    "verifiedToken": verified_token,
+                    "message": "Mobile verified! Complete WhatsApp Signup to launch your storefront.",
+                })
+
+            conn.close()
+            return self._send_json({"ok": True, "verifiedToken": verified_token, "phone": phone})
+
+        if path == "/api/auth/whatsapp-signup":
+            phone = re.sub(r"\D", "", str(body.get("phone", "")))[-10:]
+            verified_token = sanitize_text(body.get("verifiedToken", ""), 100)
+            name = sanitize_text(body.get("businessName"), 120)
+            owner_name = sanitize_text(body.get("ownerName"), 80)
+            vertical = sanitize_text(body.get("vertical", "kitchen"), 30)
+            state_name = sanitize_text(body.get("state", "Tamil Nadu"), 60)
+            city = sanitize_text(body.get("city", "Chennai"), 60)
+            area = sanitize_text(body.get("area", "Velachery"), 80)
+            street = sanitize_text(body.get("street", "Main Road"), 120)
+            pin = sanitize_text(body.get("pin", "1234"), 4)
+
+            vt = OTP_VERIFIED_TOKENS.get(verified_token)
+            if not vt or vt["phone"] != phone or time.time() > vt["exp"]:
+                return self._send_json({"error": "Please verify your mobile number with a 6-digit OTP first."}, 401)
+            if not name or not owner_name or not MOBILE_RE.match(phone) or not PIN_RE.match(pin):
+                return self._send_json({"error": "Business name, owner name, 10-digit mobile, and 4-digit PIN required."}, 400)
+
+            biz_id = f"biz-{secrets.token_hex(4)}"
+            conn = get_db()
+            existing = conn.execute("SELECT id FROM businesses WHERE phone = ?", (phone,)).fetchone()
+            if existing:
+                conn.close()
+                return self._send_json({"error": "A storefront is already registered with this mobile. Use Mobile OTP Login."}, 409)
+
+            conn.execute(
+                """
+                INSERT INTO businesses (
+                    id, name, owner_name, vertical, state, city, area, street,
+                    private_door_no, phone, email, pin, upi_id, fssai_number,
+                    is_open, same_day_ready, pure_veg, supports_pickup,
+                    supports_delivery, delivery_radius_km, hours, bio
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0, 1, 1, 2.5, ?, ?)
+                """,
+                (
+                    biz_id, name, owner_name, vertical, state_name, city, area, street,
+                    sanitize_text(body.get("privateDoorNo", "Confirmed after order acceptance"), 120),
+                    phone, sanitize_text(body.get("email", ""), 100), hash_pin(pin),
+                    sanitize_text(body.get("upiId", ""), 80), "",
+                    "8:00 AM – 8:00 PM",
+                    f"Home-based {vertical} storefront in {area}, {city} onboarded via WhatsApp Signup.",
+                ),
+            )
+            conn.commit()
+            biz_row = conn.execute("SELECT * FROM businesses WHERE id = ?", (biz_id,)).fetchone()
+            conn.close()
+
+            OTP_VERIFIED_TOKENS.pop(verified_token, None)
+            session_token = secrets.token_urlsafe(24)
+            SESSIONS[session_token] = biz_id
+
+            send_whatsapp_text(
+                phone,
+                f"🙏 Welcome to LocalMarket, {owner_name}! Your storefront '{name}' ({area}, {city}) is now LIVE. Reply with your menu items anytime!",
+            )
+
+            return self._send_json({
+                "ok": True,
+                "token": session_token,
+                "business": row_to_business(biz_row, [], include_private=True),
+            }, 201)
+
+        if path == "/api/webhooks/whatsapp":
+            sig_hdr = self.headers.get("X-Hub-Signature-256", "")
+            if not verify_meta_signature(raw_body, sig_hdr):
+                return self._send_json({"error": "Invalid X-Hub-Signature-256"}, 403)
+
+            # Support both Meta Cloud API nested structure and flat test payloads
+            from_phone = ""
+            text_body = ""
+            button_id = ""
+            if isinstance(body.get("entry"), list) and body["entry"]:
+                changes = body["entry"][0].get("changes") or []
+                val = changes[0].get("value", {}) if changes else {}
+                msgs = val.get("messages") or []
+                if msgs:
+                    m = msgs[0]
+                    from_phone = re.sub(r"\D", "", str(m.get("from", "")))[-10:]
+                    if m.get("type") == "text":
+                        text_body = str(m.get("text", {}).get("body", ""))
+                    elif m.get("type") == "interactive":
+                        button_id = str(m.get("interactive", {}).get("button_reply", {}).get("id", ""))
+            else:
+                from_phone = re.sub(r"\D", "", str(body.get("from", "")))[-10:]
+                text_body = sanitize_text(body.get("text", ""), 300)
+                button_id = sanitize_text(body.get("buttonId", ""), 120)
+
+            conn = get_db()
+            event_id = f"wev-{secrets.token_hex(4)}"
+            now_iso = datetime.now(timezone.utc).isoformat()
+
+            # Case A: Owner interactive button reply ACCEPT:ORD-XXXX or OOS:ORD-XXXX
+            if button_id.startswith("ACCEPT:") or button_id.startswith("OOS:"):
+                action, ord_id = button_id.split(":", 1)
+                new_status = "accepted" if action == "ACCEPT" else "cancelled"
+                conn.execute("UPDATE orders SET status = ? WHERE UPPER(id) = ?", (new_status, ord_id.upper()))
+                conn.execute(
+                    "INSERT INTO wa_webhook_events (id, direction, from_phone, to_phone, summary, payload_json, created_at) VALUES (?, 'inbound', ?, ?, ?, ?, ?)",
+                    (event_id, from_phone, PLATFORM_WA_NUMBER, f"Owner {action} {ord_id}", json.dumps(body), now_iso),
+                )
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True, "handled": "owner_button", "orderId": ord_id, "status": new_status})
+
+            # Case B: Buyer-initiated confirmation "confirming Order #ORD-XXXX (Ref:<sig>)"
+            ord_match = re.search(r"#?(ORD-\d{3,6}).*?\(Ref:([0-9a-fA-F]{6,12})\)", text_body)
+            if ord_match:
+                ord_id = ord_match.group(1).upper()
+                ref_sig = ord_match.group(2).lower()
+                row = conn.execute("SELECT * FROM orders WHERE UPPER(id) = ?", (ord_id,)).fetchone()
+                if row:
+                    expected_sig = hmac.new(SECRET_KEY, f"{row['id']}:{row['customer_phone']}".encode("utf-8"), hashlib.sha256).hexdigest()[:8]
+                    if hmac.compare_digest(expected_sig, ref_sig):
+                        conn.execute("UPDATE orders SET status = 'placed' WHERE id = ?", (row["id"],))
+                        biz_row = conn.execute("SELECT * FROM businesses WHERE id = ?", (row["biz_id"],)).fetchone()
+                        if biz_row:
+                            send_whatsapp_interactive(
+                                biz_row["phone"],
+                                f"🔔 Verified Order {row['id']} from {row['customer_name']} (₹{int(row['total'])}).",
+                                [
+                                    {"id": f"ACCEPT:{row['id']}", "title": "Accept Order"},
+                                    {"id": f"OOS:{row['id']}", "title": "Out of Stock"},
+                                ],
+                            )
+                        conn.execute(
+                            "INSERT INTO wa_webhook_events (id, direction, from_phone, to_phone, summary, payload_json, created_at) VALUES (?, 'inbound', ?, ?, ?, ?, ?)",
+                            (event_id, from_phone, PLATFORM_WA_NUMBER, f"Buyer verified {ord_id} -> Owner notified", json.dumps(body), now_iso),
+                        )
+                        conn.commit()
+                        conn.close()
+                        return self._send_json({"ok": True, "handled": "buyer_handshake", "orderId": ord_id, "status": "placed"})
+
+            # Case C: WhatsApp Seller Onboarding ("JOIN ..." or "SIGNUP ...")
+            if re.match(r"^\s*(JOIN|SIGNUP|REGISTER)\b", text_body, flags=re.I) and MOBILE_RE.match(from_phone):
+                code = f"{secrets.randbelow(900000) + 100000}"
+                conn.execute(
+                    """
+                    INSERT INTO otp_codes (phone, code_hash, expires_at, attempts, purpose)
+                    VALUES (?, ?, ?, 0, 'whatsapp_signup')
+                    ON CONFLICT(phone) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, purpose = 'whatsapp_signup'
+                    """,
+                    (from_phone, hash_otp(from_phone, code), time.time() + 300),
+                )
+                conn.execute(
+                    "INSERT INTO wa_webhook_events (id, direction, from_phone, to_phone, summary, payload_json, created_at) VALUES (?, 'inbound', ?, ?, ?, ?, ?)",
+                    (event_id, from_phone, PLATFORM_WA_NUMBER, f"WhatsApp Signup JOIN from +91 {from_phone}", json.dumps(body), now_iso),
+                )
+                conn.commit()
+                conn.close()
+                send_otp_message(from_phone, code, channel="whatsapp")
+                return self._send_json({"ok": True, "handled": "whatsapp_signup_otp", "phone": from_phone, "devOtpPreview": code})
+
+            # Case D: Unverified inquiry -> Quarantine
+            conn.execute(
+                "INSERT INTO wa_webhook_events (id, direction, from_phone, to_phone, summary, payload_json, created_at) VALUES (?, 'inbound', ?, ?, ?, ?, ?)",
+                (event_id, from_phone, PLATFORM_WA_NUMBER, f"Quarantined unsaved inquiry from +91 {from_phone}", json.dumps(body), now_iso),
+            )
+            conn.commit()
+            conn.close()
+            return self._send_json({"ok": True, "handled": "quarantined"})
 
         if path == "/api/auth/register":
             name = sanitize_text(body.get("name"), 120)
@@ -397,7 +739,7 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
                     sanitize_text(body.get("privateDoorNo", ""), 140),
                     phone,
                     sanitize_text(body.get("email", ""), 100),
-                    pin,
+                    hash_pin(pin),
                     sanitize_text(body.get("upiId", ""), 80),
                     sanitize_text(body.get("fssaiNumber", ""), 14),
                     1, 1, int(bool(body.get("pureVeg", False))),
@@ -501,7 +843,7 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
             conn.commit()
             conn.close()
 
-            wa_text = f"Hi NammaLocal, confirming Order #{order_id} (Ref:{sig}) for {store_label}."
+            wa_text = f"Hi LocalMarket, confirming Order #{order_id} (Ref:{sig}) for {store_label}."
             buyer_wa_url = f"https://wa.me/{PLATFORM_WA_NUMBER}?text={quote(wa_text)}"
 
             return self._send_json({
@@ -721,5 +1063,5 @@ class NammaLocalHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     init_db()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), NammaLocalHandler)
-    print(f"NammaLocal server running at http://127.0.0.1:{PORT}")
+    print(f"LocalMarket server running at http://127.0.0.1:{PORT}")
     server.serve_forever()

@@ -37,8 +37,8 @@ export function renderPage2WhatsappIvr() {
     : `ನಮಸ್ಕಾರ ಮೀನಾಕ್ಷಿ ಅಮ್ಮ! ನಮ್ಮಲೋಕಲ್ ಹೊಸ ಆರ್ಡರ್ ${orderId}. ${customerName} (${totalINR}) ಕೇಳಿದ್ದಾರೆ. ಆರ್ಡರ್ ಒಪ್ಪಿಕೊಳ್ಳಲು 1 ಒತ್ತಿರಿ. ಸ್ಟಾಕ್ ಇಲ್ಲದಿದ್ದರೆ 2 ಒತ್ತಿರಿ.`;
 
   const ivrPromptEn = isTamil
-    ? `Tamil Voice IVR: "Vanakkam Meenakshi Amma! New NammaLocal order ${orderId} from ${customerName} for ${totalINR}. Press 1 to Accept Order. Press 2 if Out of Stock."`
-    : `Kannada Voice IVR: "Namaskara Meenakshi Amma! New NammaLocal order ${orderId} from ${customerName} for ${totalINR}. Press 1 to Accept Order. Press 2 if Out of Stock."`;
+    ? `Tamil Voice IVR: "Vanakkam Meenakshi Amma! New LocalMarket order ${orderId} from ${customerName} for ${totalINR}. Press 1 to Accept Order. Press 2 if Out of Stock."`
+    : `Kannada Voice IVR: "Namaskara Meenakshi Amma! New LocalMarket order ${orderId} from ${customerName} for ${totalINR}. Press 1 to Accept Order. Press 2 if Out of Stock."`;
 
   return `
     <div class="space-y-5">
@@ -50,7 +50,7 @@ export function renderPage2WhatsappIvr() {
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-sqink">WhatsApp Action Cards &amp; IVR Fallback Console</h2>
           <p class="text-xs sm:text-sm text-sqslate max-w-2xl">
-            Home cooks rarely stare at web dashboards while cooking. Incoming orders arrive as 1-tap WhatsApp Action Cards with a <strong>4-minute SLA countdown</strong>. If unanswered, NammaLocal automatically triggers a regional Tamil/Kannada DTMF phone call.
+            Home cooks rarely stare at web dashboards while cooking. Incoming orders arrive as 1-tap WhatsApp Action Cards with a <strong>4-minute SLA countdown</strong>. If unanswered, LocalMarket automatically triggers a regional Tamil/Kannada DTMF phone call.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -72,7 +72,7 @@ export function renderPage2WhatsappIvr() {
                 NL
               </div>
               <div>
-                <div class="text-sm font-extrabold">NammaLocal Order Bot ✓</div>
+                <div class="text-sm font-extrabold">LocalMarket Order Bot ✓</div>
                 <div class="text-[11px] text-emerald-100">Official WhatsApp Business • Instant Alerts</div>
               </div>
             </div>

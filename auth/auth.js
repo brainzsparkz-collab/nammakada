@@ -301,3 +301,159 @@ export async function deleteOwnerItem(itemId) {
   saveLocalState();
   notify();
 }
+
+/**
+ * Mobile 6-Digit OTP & WhatsApp Signup Flows
+ */
+export async function sendOtpCode(phone, purpose = 'owner_login', channel = 'whatsapp') {
+  const cleanPhone = normalizeIndianMobile(phone);
+  if (!isValidIndianMobile(cleanPhone)) {
+    return { ok: false, error: 'Enter a valid 10-digit Indian mobile starting with 6-9.' };
+  }
+
+  if (state.apiOnline) {
+    try {
+      const res = await fetch('/api/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, purpose, channel }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.error || 'Could not send OTP.' };
+      return { ok: true, devOtpPreview: data.devOtpPreview || '', message: data.message };
+    } catch (_) {
+      // fallback
+    }
+  }
+
+  const devOtp = String(Math.floor(100000 + Math.random() * 900000));
+  return {
+    ok: true,
+    devOtpPreview: devOtp,
+    message: `6-digit code sent via ${channel.toUpperCase()} to +91 ${cleanPhone}.`,
+  };
+}
+
+export async function verifyOtpCode(phone, code, purpose = 'owner_login', expectedDevOtp = '') {
+  const cleanPhone = normalizeIndianMobile(phone);
+  const cleanCode = String(code || '').replace(/\D/g, '');
+  if (!isValidIndianMobile(cleanPhone) || cleanCode.length !== 6) {
+    return { ok: false, error: 'Enter a valid 10-digit mobile and 6-digit OTP.' };
+  }
+
+  if (state.apiOnline) {
+    try {
+      const res = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, code: cleanCode, purpose }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.error || 'OTP verification failed.' };
+      if (data.token && data.business) {
+        state.ownerToken = data.token;
+        state.loggedInOwnerBizId = data.business.id;
+        const idx = state.businesses.findIndex((b) => b.id === data.business.id);
+        if (idx >= 0) state.businesses[idx] = data.business;
+        else state.businesses.unshift(data.business);
+        saveLocalState();
+        notify();
+      }
+      return data;
+    } catch (_) {
+      // fallback
+    }
+  }
+
+  if (expectedDevOtp && cleanCode !== expectedDevOtp) {
+    return { ok: false, error: 'Incorrect 6-digit OTP.' };
+  }
+  const verifiedToken = `local-vt-${Date.now()}`;
+  if (purpose === 'owner_login') {
+    const biz = state.businesses.find((b) => b.phone === cleanPhone);
+    if (biz) {
+      state.ownerToken = `local-token-${biz.id}`;
+      state.loggedInOwnerBizId = biz.id;
+      saveLocalState();
+      notify();
+      return { ok: true, verifiedToken, business: biz };
+    }
+    return { ok: true, needsSignup: true, verifiedToken };
+  }
+  return { ok: true, verifiedToken, phone: cleanPhone };
+}
+
+export async function registerViaWhatsappSignup(payload) {
+  const cleanPhone = normalizeIndianMobile(payload.phone);
+  if (!isValidIndianMobile(cleanPhone)) return { ok: false, error: 'Valid 10-digit mobile required.' };
+  if (!isValidPin(payload.pin || '1234')) return { ok: false, error: '4-digit PIN required.' };
+
+  if (state.apiOnline) {
+    try {
+      const res = await fetch('/api/auth/whatsapp-signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, phone: cleanPhone }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.error || 'WhatsApp signup failed.' };
+      state.ownerToken = data.token;
+      state.loggedInOwnerBizId = data.business.id;
+      state.businesses.unshift(data.business);
+      state.waFeed.unshift({
+        id: `wa-welcome-${Date.now()}`,
+        orderId: 'SIGNUP',
+        bizId: data.business.id,
+        recipientRole: 'owner',
+        recipientLabel: `${data.business.name} (New Owner)`,
+        phone: cleanPhone,
+        templateType: 'WhatsApp Signup Welcome • Cloud API',
+        costInr: 0.115,
+        lang: state.lang,
+        text: `🙏 Welcome to NammaLocal, ${data.business.ownerName}! Your storefront '${data.business.name}' (${data.business.area}, ${data.business.city}) is now LIVE.`,
+        upiLink: '',
+        waMeLink: `https://wa.me/91${cleanPhone}`,
+        showActionButtons: false,
+        actionTaken: '',
+        createdAt: new Date().toISOString(),
+      });
+      saveLocalState();
+      notify();
+      return { ok: true, business: data.business };
+    } catch (_) {
+      // fallback
+    }
+  }
+
+  const newBiz = {
+    id: 'biz-' + Date.now(),
+    name: sanitizeText(payload.businessName, 120),
+    ownerName: sanitizeText(payload.ownerName, 80),
+    vertical: payload.vertical || 'kitchen',
+    state: payload.state || 'Tamil Nadu',
+    city: payload.city || 'Chennai',
+    area: payload.area || 'Velachery',
+    street: sanitizeText(payload.street || 'Main Road', 120),
+    privateDoorNo: 'Confirmed after order acceptance',
+    phone: cleanPhone,
+    email: '',
+    pin: payload.pin || '1234',
+    upiId: '',
+    fssaiNumber: '',
+    isOpen: true,
+    sameDayReady: true,
+    pureVeg: false,
+    supportsPickup: true,
+    supportsDelivery: true,
+    deliveryRadiusKm: 2.5,
+    hours: '8:00 AM – 8:00 PM',
+    bio: `Home-based ${payload.vertical || 'kitchen'} storefront onboarded via WhatsApp Signup.`,
+    items: [],
+  };
+  state.businesses.unshift(newBiz);
+  state.ownerToken = `local-token-${newBiz.id}`;
+  state.loggedInOwnerBizId = newBiz.id;
+  saveLocalState();
+  notify();
+  return { ok: true, business: newBiz };
+}

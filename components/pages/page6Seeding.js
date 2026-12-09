@@ -27,7 +27,7 @@ export function renderPage6Seeding() {
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-sqink">Pin-Code &amp; Apartment-Cluster Liquidity Seeding</h2>
           <p class="text-xs sm:text-sm text-sqslate max-w-2xl">
-            Spreading thin across a whole city kills repeat liquidity. NammaLocal enforces a <strong>15-seller minimum density threshold inside a 2 km residential pocket</strong> before unlocking adjacent neighborhoods.
+            Spreading thin across a whole city kills repeat liquidity. LocalMarket enforces a <strong>15-seller minimum density threshold inside a 2 km residential pocket</strong> before unlocking adjacent neighborhoods.
           </p>
         </div>
         <button onclick="window.nl.p6Reset()" class="min-h-[44px] px-4 rounded-xl border border-sqborder bg-white hover:bg-sqbg text-xs sm:text-sm font-bold text-sqink shrink-0">

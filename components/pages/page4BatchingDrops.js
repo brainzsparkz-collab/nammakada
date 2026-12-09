@@ -55,7 +55,7 @@ export function renderPage4BatchingDrops() {
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-sqink">Scheduled Batching &amp; Apartment Cluster Drops</h2>
           <p class="text-xs sm:text-sm text-sqslate max-w-2xl">
-            On-demand 20-minute delivery destroys home-cook margins. NammaLocal batches orders into <strong>fixed daily cutoff windows (7:30 AM, 10:30 AM, Sat 5:00 PM)</strong>, offers <strong>&lt;1 km self-pickup with post-acceptance door unlock</strong>, and pools <strong>8-box apartment gate drops at ₹12/box</strong>.
+            On-demand 20-minute delivery destroys home-cook margins. LocalMarket batches orders into <strong>fixed daily cutoff windows (7:30 AM, 10:30 AM, Sat 5:00 PM)</strong>, offers <strong>&lt;1 km self-pickup with post-acceptance door unlock</strong>, and pools <strong>8-box apartment gate drops at ₹12/box</strong>.
           </p>
         </div>
       </div>

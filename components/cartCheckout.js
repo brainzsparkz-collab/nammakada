@@ -79,8 +79,30 @@ export function renderCheckoutDrawer(t) {
 
                   <div>
                     <label class="block text-xs font-bold text-sqink mb-1">${escapeHTML(t('lbl_phone'))}</label>
-                    <input type="tel" id="chk-phone" required maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9840123456 (try 9840551122)" oninput="window.nl.onCheckoutPhoneInput(this.value)" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                    <div class="flex gap-2">
+                      <input type="tel" id="chk-phone" required maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9840123456 (try 9840551122)" oninput="window.nl.onCheckoutPhoneInput(this.value)" class="flex-1 min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                      <button type="button" onclick="window.nl.sendCheckoutOtp()" class="min-h-[44px] px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold shrink-0 transition">
+                        ${state.checkoutOtp.verified ? '✓ OTP Verified' : state.checkoutOtp.codeSent ? '↻ Resend OTP' : '📲 Send OTP'}
+                      </button>
+                    </div>
                     <p class="text-[11px] text-sqslate mt-1">10-digit Indian mobile starting with 6–9 (recalls your saved preferences &amp; tracks orders).</p>
+                    ${
+                      state.checkoutOtp.codeSent && !state.checkoutOtp.verified
+                        ? `<div class="mt-2 rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2">
+                            ${
+                              state.checkoutOtp.devOtpPreview
+                                ? `<div class="text-[11px] font-bold text-amber-950">Sandbox OTP Preview: <span class="font-mono text-xs">${escapeHTML(state.checkoutOtp.devOtpPreview)}</span></div>`
+                                : ''
+                            }
+                            <div class="flex gap-2">
+                              <input type="text" id="chk-otp-code" maxlength="6" placeholder="6-digit OTP" class="flex-1 min-h-[38px] px-3 rounded-lg border border-sqborder bg-white text-xs font-mono font-bold tracking-widest" />
+                              <button type="button" onclick="window.nl.verifyCheckoutOtp()" class="min-h-[38px] px-3 rounded-lg bg-sqink text-white text-xs font-extrabold">
+                                Verify Code
+                              </button>
+                            </div>
+                          </div>`
+                        : ''
+                    }
                   </div>
 
                   <!-- Customer Memory Card (Food Preferences or Tailoring Measurements) -->
@@ -191,7 +213,7 @@ function renderPostOrderSummary(order, biz, t) {
   const buyerWaUrl =
     order.buyerWhatsappUrl ||
     `https://wa.me/919000000000?text=${encodeURIComponent(
-      `Hi NammaLocal, confirming Order #${order.id} (Ref:${order.refSig || 'VERIFIED'}) for ${biz?.name || order.bizId}.`
+      `Hi LocalMarket, confirming Order #${order.id} (Ref:${order.refSig || 'VERIFIED'}) for ${biz?.name || order.bizId}.`
     )}`;
   const upiLink = biz?.upiId ? buildUpiDeepLink(biz.upiId, biz.name, order.total, order.id) : '#';
 
@@ -214,7 +236,7 @@ function renderPostOrderSummary(order, biz, t) {
           ? `<div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5 text-xs text-amber-950">
               <div class="font-extrabold">Anti-Spam Guardrail: Confirm from your WhatsApp</div>
               <p class="leading-relaxed">
-                To protect home kitchens from automated bot spam, the owner is <strong>not alerted</strong> until you send the signed confirmation message (<code>Ref:${escapeHTML(order.refSig || 'verified')}</code>) to NammaLocal's central WhatsApp.
+                To protect home kitchens from automated bot spam, the owner is <strong>not alerted</strong> until you send the signed confirmation message (<code>Ref:${escapeHTML(order.refSig || 'verified')}</code>) to LocalMarket's central WhatsApp.
               </p>
               <a href="${escapeHTML(buyerWaUrl)}" target="_blank" rel="noopener noreferrer" onclick="window.nl.confirmBuyerWa('${order.id}')" class="w-full min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
                 <span>💬</span>

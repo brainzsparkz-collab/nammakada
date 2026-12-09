@@ -1,0 +1,20 @@
+{
+  "appId": "in.nammalocal.app",
+  "appName": "LocalMarket",
+  "webDir": "..",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "https://wa.me/*",
+      "upi://*"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#F7F8FA"
+    }
+  }
+}

@@ -37,7 +37,7 @@ export function renderWorkflowPages() {
       <div class="bg-white rounded-2xl border border-sqborder p-3 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full bg-sqink text-white text-[11px] font-extrabold">NammaLocal Architecture</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-sqink text-white text-[11px] font-extrabold">LocalMarket Architecture</span>
             <span class="text-xs font-bold text-sqslate">6 Core Hyperlocal Workflows</span>
           </div>
           <button onclick="window.nl.navigate('front')" class="text-xs font-extrabold text-sqblue-600 hover:underline">

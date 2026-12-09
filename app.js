@@ -29,9 +29,12 @@ import {
   loginOwner,
   logoutOwner,
   registerNewBusiness,
+  registerViaWhatsappSignup,
+  sendOtpCode,
   toggleOwnerItemStock,
   toggleOwnerShopOpen,
   updateOwnerOrderStatus,
+  verifyOtpCode,
 } from './auth/auth.js';
 import { renderHeader } from './components/header.js';
 import { renderDirectory } from './components/directory.js';
@@ -91,7 +94,7 @@ function renderApp() {
     <footer class="bg-white border-t border-sqborder py-6 px-4 text-xs text-sqslate mt-12">
       <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="font-semibold text-sqink">
-          NammaLocal — Hyperlocal Home Business Marketplace & Multi-Order Console for South India
+          LocalMarket — Hyperlocal Home Business Marketplace &amp; Multi-Order Console for South India
         </div>
         <div class="flex items-center gap-4">
           <span class="px-2 py-0.5 rounded-md ${state.apiOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-bold">
@@ -107,26 +110,55 @@ function renderApp() {
   `;
 }
 
+const PAGE_SLUGS = {
+  1: 'onboarding-voice-snap',
+  2: 'whatsapp-ivr-console',
+  3: 'trust-kitchen-proof',
+  4: 'batching-cluster-drops',
+  5: 'prep-tiffin-upi',
+  6: 'pincode-liquidity-seeding',
+};
+
+const SLUG_TO_PAGE = Object.fromEntries(
+  Object.entries(PAGE_SLUGS).map(([num, slug]) => [slug, Number(num)])
+);
+
 function getHistorySnapshot() {
   return {
     route: state.route,
     activePage: state.activePage,
     activeStoreId: state.activeStoreId,
     checkoutOpen: state.checkoutOpen,
+    waFeedOpen: state.waFeedOpen,
     showWizard: state.showWizard,
     wizardStep: state.wizardStep,
     ownerTab: state.ownerTab,
     ownerOrderTab: state.ownerOrderTab,
+    filterVertical: state.filterVertical,
+    otpTab: state.otpAuth?.tab || 'otp',
   };
 }
 
 function buildHashFromSnapshot(snap) {
+  if (snap.waFeedOpen) return '#whatsapp-feed';
   if (snap.checkoutOpen) return '#checkout';
   if (snap.activeStoreId) return `#store=${encodeURIComponent(snap.activeStoreId)}`;
-  if (snap.route === 'pages') return `#page-${snap.activePage || 1}`;
+  if (snap.route === 'pages') {
+    const slug = PAGE_SLUGS[snap.activePage || 1] || PAGE_SLUGS[1];
+    return `#${slug}`;
+  }
   if (snap.route === 'owner' && snap.showWizard) return `#owner-wizard-${snap.wizardStep}`;
-  if (snap.route === 'owner') return `#owner-${snap.ownerTab}`;
+  if (snap.route === 'owner' && state.loggedInOwnerBizId) {
+    if (snap.ownerTab === 'orders' && snap.ownerOrderTab && snap.ownerOrderTab !== 'placed') {
+      return `#owner-orders-${snap.ownerOrderTab}`;
+    }
+    return `#owner-${snap.ownerTab || 'orders'}`;
+  }
+  if (snap.route === 'owner') return `#owner-login-${snap.otpTab || 'otp'}`;
   if (snap.route === 'tracker') return '#tracker';
+  if (snap.filterVertical && snap.filterVertical !== 'all') {
+    return `#front/${encodeURIComponent(snap.filterVertical)}`;
+  }
   return '#front';
 }
 
@@ -146,16 +178,28 @@ function applyHistorySnapshot(snap) {
   state.activePage = snap.activePage || 1;
   state.activeStoreId = snap.activeStoreId || null;
   state.checkoutOpen = Boolean(snap.checkoutOpen);
+  state.waFeedOpen = Boolean(snap.waFeedOpen);
   state.showWizard = Boolean(snap.showWizard);
   state.wizardStep = snap.wizardStep || 1;
   state.ownerTab = snap.ownerTab || 'orders';
   state.ownerOrderTab = snap.ownerOrderTab || 'placed';
+  state.filterVertical = snap.filterVertical || 'all';
+  if (snap.otpTab && state.otpAuth) state.otpAuth.tab = snap.otpTab;
   notify();
 }
 
 function applyHashOnInit() {
   const h = window.location.hash || '#front';
-  if (h.startsWith('#store=')) {
+  const cleanHash = h.replace(/^#/, '');
+
+  state.waFeedOpen = false;
+  state.checkoutOpen = false;
+  state.activeStoreId = null;
+  state.showWizard = false;
+
+  if (cleanHash === 'whatsapp-feed') {
+    state.waFeedOpen = true;
+  } else if (h.startsWith('#store=')) {
     state.route = 'front';
     state.activeStoreId = decodeURIComponent(h.slice(7));
   } else if (h === '#checkout') {
@@ -163,6 +207,9 @@ function applyHashOnInit() {
     state.checkoutOpen = true;
   } else if (h === '#tracker') {
     state.route = 'tracker';
+  } else if (SLUG_TO_PAGE[cleanHash]) {
+    state.route = 'pages';
+    state.activePage = SLUG_TO_PAGE[cleanHash];
   } else if (h.startsWith('#page-')) {
     state.route = 'pages';
     state.activePage = Math.min(6, Math.max(1, Number(h.slice(6)) || 1));
@@ -170,12 +217,27 @@ function applyHashOnInit() {
     state.route = 'owner';
     state.showWizard = true;
     state.wizardStep = Math.min(3, Math.max(1, Number(h.slice(14)) || 1));
+  } else if (h.startsWith('#owner-login-')) {
+    state.route = 'owner';
+    const sub = h.slice(13);
+    if (['otp', 'wa_signup', 'pin'].includes(sub)) state.otpAuth.tab = sub;
+  } else if (h.startsWith('#owner-orders-')) {
+    state.route = 'owner';
+    state.ownerTab = 'orders';
+    const sub = h.slice(14);
+    if (['placed', 'preparing', 'ready', 'history', 'quarantine'].includes(sub)) {
+      state.ownerOrderTab = sub;
+    }
   } else if (h.startsWith('#owner')) {
     state.route = 'owner';
     const tab = h.split('-')[1];
-    if (tab === 'orders' || tab === 'catalog' || tab === 'settings') state.ownerTab = tab;
+    if (['orders', 'catalog', 'tiffin', 'settings'].includes(tab)) state.ownerTab = tab;
+  } else if (h.startsWith('#front/')) {
+    state.route = 'front';
+    state.filterVertical = decodeURIComponent(h.slice(7)) || 'all';
   } else {
     state.route = 'front';
+    state.filterVertical = 'all';
   }
   pushHistory(true);
 }
@@ -189,13 +251,28 @@ window.addEventListener('popstate', (event) => {
   }
 });
 
+window.addEventListener('hashchange', () => {
+  const currentExpected = buildHashFromSnapshot(getHistorySnapshot());
+  if (window.location.hash !== currentExpected) {
+    applyHashOnInit();
+    notify();
+  }
+});
+
 // Expose clean action bridge for inline DOM events
 window.nl = {
+  historyBack() {
+    window.history.back();
+  },
+  historyForward() {
+    window.history.forward();
+  },
   navigate(route) {
     state.route = route;
     state.showWizard = false;
     state.activeStoreId = null;
     state.checkoutOpen = false;
+    state.waFeedOpen = false;
     pushHistory();
     notify();
   },
@@ -229,6 +306,8 @@ window.nl = {
   },
   setVertical(v) {
     state.filterVertical = v;
+    state.route = 'front';
+    pushHistory();
     notify();
   },
   setQuickFilter(qf) {
@@ -397,10 +476,12 @@ window.nl = {
   },
   openWaFeed() {
     state.waFeedOpen = true;
+    pushHistory();
     notify();
   },
   closeWaFeed() {
     state.waFeedOpen = false;
+    pushHistory();
     notify();
   },
   setWaFilter(filter) {
@@ -527,6 +608,140 @@ window.nl = {
     if (!res.ok) showToast(res.error, 'error');
     else showToast(`Welcome back, ${res.business.ownerName}!`, 'success');
   },
+  setOwnerAuthTab(tab) {
+    state.otpAuth.tab = tab;
+    state.otpAuth.codeSent = false;
+    state.otpAuth.devOtpPreview = '';
+    pushHistory();
+    notify();
+  },
+  async sendOwnerOtp(purpose) {
+    const phoneEl = document.getElementById(purpose === 'whatsapp_signup' ? 'wa-su-phone' : 'otp-phone');
+    const phone = phoneEl ? phoneEl.value : state.otpAuth.phone;
+    const channel = document.getElementById('otp-channel')?.value || 'whatsapp';
+    state.otpAuth.phone = phone;
+    state.otpAuth.channel = channel;
+
+    const res = await sendOtpCode(phone, purpose, channel);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    state.otpAuth.codeSent = true;
+    state.otpAuth.devOtpPreview = res.devOtpPreview || '';
+    showToast(res.message || '6-digit OTP sent!', 'success');
+    notify();
+  },
+  async verifyOwnerOtp(e, purpose) {
+    e.preventDefault();
+    const code = document.getElementById('otp-code')?.value || '';
+    const res = await verifyOtpCode(state.otpAuth.phone, code, purpose, state.otpAuth.devOtpPreview);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    if (res.needsSignup || purpose === 'whatsapp_signup') {
+      state.otpAuth.tab = 'wa_signup';
+      state.otpAuth.verifiedToken = res.verifiedToken;
+      state.otpAuth.verifiedPhone = state.otpAuth.phone.replace(/\D/g, '').slice(-10);
+      state.otpAuth.codeSent = false;
+      showToast('Mobile verified! Complete WhatsApp Signup below.', 'success');
+      notify();
+      return;
+    }
+    state.otpAuth.codeSent = false;
+    state.otpAuth.devOtpPreview = '';
+    showToast(`Signed in via OTP as ${res.business?.ownerName || 'Owner'}!`, 'success');
+  },
+  async submitWhatsappSignup(e) {
+    e.preventDefault();
+    const res = await registerViaWhatsappSignup({
+      phone: state.otpAuth.verifiedPhone,
+      verifiedToken: state.otpAuth.verifiedToken,
+      businessName: document.getElementById('wa-su-biz').value,
+      ownerName: document.getElementById('wa-su-owner').value,
+      vertical: document.getElementById('wa-su-vertical').value,
+      pin: document.getElementById('wa-su-pin').value,
+      city: document.getElementById('wa-su-city').value,
+      area: document.getElementById('wa-su-area').value,
+    });
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    state.otpAuth.verifiedToken = '';
+    showToast(`🎉 "${res.business.name}" is now LIVE via WhatsApp Signup!`, 'success');
+  },
+  async sendCheckoutOtp() {
+    const phone = document.getElementById('chk-phone')?.value || '';
+    const res = await sendOtpCode(phone, 'checkout_signoff', 'whatsapp');
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    state.checkoutOtp = {
+      codeSent: true,
+      verified: false,
+      devOtpPreview: res.devOtpPreview || '',
+    };
+    showToast(res.message || '6-digit verification code sent!', 'info');
+    notify();
+  },
+  async verifyCheckoutOtp() {
+    const phone = document.getElementById('chk-phone')?.value || '';
+    const code = document.getElementById('chk-otp-code')?.value || '';
+    const res = await verifyOtpCode(phone, code, 'checkout_signoff', state.checkoutOtp.devOtpPreview);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    state.checkoutOtp.verified = true;
+    state.checkoutOtp.codeSent = false;
+    showToast('✓ Mobile verified with 6-digit OTP!', 'success');
+    notify();
+  },
+  async simulateInboundWebhook() {
+    if (state.apiOnline) {
+      try {
+        const res = await fetch('/api/webhooks/whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: '919840778899',
+            text: 'JOIN',
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          state.waFeed.unshift({
+            id: `wa-in-${Date.now()}`,
+            orderId: 'WEBHOOK',
+            bizId: 'biz-1',
+            recipientRole: 'owner',
+            recipientLabel: 'Inbound Meta Webhook (+91 9840778899)',
+            phone: '9840778899',
+            templateType: `Webhook (${data.handled})`,
+            costInr: 0,
+            lang: state.lang,
+            text: `📩 Inbound: "JOIN"\n🤖 Auto-replied with 6-digit WhatsApp Signup OTP: ${data.devOtpPreview || '******'}`,
+            upiLink: '',
+            waMeLink: 'https://wa.me/919840778899',
+            showActionButtons: false,
+            actionTaken: '',
+            createdAt: new Date().toISOString(),
+          });
+          showToast(`Webhook processed (${data.handled}) — OTP dispatched!`, 'success');
+          notify();
+          return;
+        }
+      } catch (_) {
+        // fallback
+      }
+    }
+    showToast('Simulated inbound WhatsApp JOIN webhook!', 'info');
+  },
+    else showToast(`Welcome back, ${res.business.ownerName}!`, 'success');
+  },
   showPinResetPrompt() {
     showToast('PIN Reset: For demo accounts use 1234, or contact your neighborhood coordinator.', 'info');
   },
@@ -617,6 +832,7 @@ window.nl = {
   },
   setOwnerOrderTab(tab) {
     state.ownerOrderTab = tab;
+    pushHistory();
     notify();
   },
   setOwnerHistorySearch(q) {
@@ -1002,6 +1218,14 @@ setInterval(() => {
 
 (async () => {
   await initStore();
+  if (state.apiOnline) {
+    try {
+      const r = await fetch('/api/whatsapp/status');
+      if (r.ok) state.wabaStatus = await r.json();
+    } catch (_) {
+      // ignore
+    }
+  }
   applyHashOnInit();
   renderApp();
 })();

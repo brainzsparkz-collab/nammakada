@@ -77,7 +77,7 @@ export function renderPage3TrustProof() {
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-sqink">Micro-Community Trust &amp; Kitchen Proof Storefront</h2>
           <p class="text-xs sm:text-sm text-sqslate max-w-2xl">
-            Generic 4.8★ ratings don't build trust for home kitchens. NammaLocal replaces anonymous stars with <strong>apartment-specific repeat proof</strong>, a <strong>10-second kitchen hygiene walkthrough</strong>, and a <strong>1-click ₹100/yr FSSAI Basic Registration wizard</strong>.
+            Generic 4.8★ ratings don't build trust for home kitchens. LocalMarket replaces anonymous stars with <strong>apartment-specific repeat proof</strong>, a <strong>10-second kitchen hygiene walkthrough</strong>, and a <strong>1-click ₹100/yr FSSAI Basic Registration wizard</strong>.
           </p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
@@ -158,7 +158,7 @@ export function renderPage3TrustProof() {
               </span>
             </div>
             <p class="text-xs text-sqslate leading-relaxed">
-              Home kitchens under ₹12L/yr turnover qualify for <strong>₹100/year</strong> FSSAI Basic Registration. Pre-filled in 1 click using the seller's NammaLocal profile.
+              Home kitchens under ₹12L/yr turnover qualify for <strong>₹100/year</strong> FSSAI Basic Registration. Pre-filled in 1 click using the seller's LocalMarket profile.
             </p>
             ${
               p3.fssaiRegisteredId

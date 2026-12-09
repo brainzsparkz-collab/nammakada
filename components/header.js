@@ -16,18 +16,32 @@ export function renderHeader(t) {
     <header class="sticky top-0 z-40 bg-white border-b border-sqborder">
       <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <!-- 1. Brand Logo -->
-          <button onclick="window.nl.navigate('front')" class="flex items-center gap-2.5 text-left min-h-[44px] shrink-0 group">
-            <div class="w-9 h-9 rounded-xl bg-sqink text-white flex items-center justify-center font-extrabold text-lg group-hover:bg-sqblue-600 transition">
-              N
+          <!-- 1. Brand Logo + Back/Forward History Controls -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1 mr-1">
+              <button onclick="window.nl.historyBack()" title="Back" aria-label="Go Back" class="min-w-[36px] min-h-[38px] rounded-xl border border-sqborder bg-sqbg hover:bg-white text-sqink font-extrabold text-sm flex items-center justify-center transition">
+                ←
+              </button>
+              <button onclick="window.nl.historyForward()" title="Forward" aria-label="Go Forward" class="min-w-[36px] min-h-[38px] rounded-xl border border-sqborder bg-sqbg hover:bg-white text-sqink font-extrabold text-sm flex items-center justify-center transition">
+                →
+              </button>
+            </div>
+            <button onclick="window.nl.navigate('front')" class="flex items-center gap-2.5 text-left min-h-[44px] shrink-0 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sqblue-600 to-saffron-600 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 9l1.5-4h13L20 9v1.5a2.5 2.5 0 0 1-2.5 2.5 2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1-2.5 2.5 2.5 2.5 0 0 1-2.5-2.5A2.5 2.5 0 0 1 7.5 13 2.5 2.5 0 0 1 4 10.5V9z" fill="currentColor"/>
+                <path d="M6 13v6.5h12V13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="16.5" r="1.5" fill="#FFEDD5"/>
+              </svg>
             </div>
             <div>
               <div class="font-extrabold text-lg tracking-tight text-sqink leading-none">
-                Namma<span class="text-sqblue-600">Local</span>
+                Local<span class="text-sqblue-600">Market</span>
               </div>
               <div class="text-[11px] text-sqslate font-medium mt-0.5">${escapeHTML(t('brand_sub'))}</div>
             </div>
           </button>
+          </div>
 
           <!-- 2. Hyperlocal 4-Level Location + Unified Search Bar -->
           <div class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 max-w-4xl">

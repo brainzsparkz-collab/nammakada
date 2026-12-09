@@ -41,17 +41,27 @@ export function renderWhatsAppDrawer() {
           <button onclick="window.nl.closeWaFeed()" class="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white">✕</button>
         </div>
 
-        <!-- Filter Tabs -->
-        <div class="bg-white border-b border-sqborder px-4 py-2.5 flex items-center gap-2">
-          <button onclick="window.nl.setWaFilter('all')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'all' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
-            All (${state.waFeed.length})
-          </button>
-          <button onclick="window.nl.setWaFilter('owner')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'owner' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
-            🏪 Owner Alerts (${state.waFeed.filter((m) => m.recipientRole === 'owner').length})
-          </button>
-          <button onclick="window.nl.setWaFilter('customer')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'customer' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
-            👤 Customer Updates (${state.waFeed.filter((m) => m.recipientRole === 'customer').length})
-          </button>
+        <!-- Filter Tabs + Meta Cloud API Status -->
+        <div class="bg-white border-b border-sqborder px-4 py-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="px-2 py-0.5 rounded-full font-extrabold ${state.wabaStatus?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${state.wabaStatus?.configured ? '● Live Meta Cloud API Connected' : '● Sandbox Webhook Simulator (Set WABA_* env vars for Live)'}
+            </span>
+            <button onclick="window.nl.simulateInboundWebhook()" class="px-2.5 py-1 rounded-lg bg-sqink text-white font-bold hover:bg-slate-800 transition">
+              🧪 Test Webhook (JOIN)
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="window.nl.setWaFilter('all')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'all' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
+              All (${state.waFeed.length})
+            </button>
+            <button onclick="window.nl.setWaFilter('owner')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'owner' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
+              🏪 Owner Alerts (${state.waFeed.filter((m) => m.recipientRole === 'owner').length})
+            </button>
+            <button onclick="window.nl.setWaFilter('customer')" class="min-h-[36px] px-3 rounded-full text-xs font-bold transition ${filter === 'customer' ? 'bg-[#075E54] text-white' : 'bg-sqbg text-sqink'}">
+              👤 Customer Updates (${state.waFeed.filter((m) => m.recipientRole === 'customer').length})
+            </button>
+          </div>
         </div>
 
         <!-- Message Stream -->

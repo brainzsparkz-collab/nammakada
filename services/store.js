@@ -4,6 +4,7 @@
  */
 
 import { SEED_BUSINESSES, SEED_ORDERS } from '../data/seed.js';
+import { createNammaLocalClient, getPlatform } from '../core/index.js';
 import { createTranslator } from '../i18n/index.js';
 import { generateOrderId } from '../utils/format.js';
 import { clampOrderQuantity, isValidIndianMobile, normalizeIndianMobile, sanitizeText } from '../utils/sanitize.js';
@@ -376,6 +377,27 @@ export const state = {
     },
   ],
 
+  // Mobile OTP & WhatsApp Signup Auth State
+  otpAuth: {
+    tab: 'otp', // 'otp' | 'wa_signup' | 'pin'
+    phone: '9840123456',
+    channel: 'whatsapp', // 'whatsapp' | 'sms'
+    codeSent: false,
+    devOtpPreview: '',
+    verifiedToken: '',
+    verifiedPhone: '',
+  },
+  checkoutOtp: {
+    codeSent: false,
+    verified: false,
+    devOtpPreview: '',
+  },
+  wabaStatus: {
+    configured: false,
+    mode: 'sandbox',
+    platformNumber: '919000000000',
+  },
+
   // Data
   businesses: [],
   orders: [],
@@ -389,6 +411,10 @@ export function notify() {
   listeners.forEach((fn) => fn(state));
 }
 
+export const apiClient = createNammaLocalClient({
+  getToken: () => state.ownerToken,
+});
+
 export function saveLocalState() {
   try {
     const payload = {
@@ -400,16 +426,16 @@ export function saveLocalState() {
       businesses: state.businesses,
       orders: state.orders,
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    getPlatform().storage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (_) {
     // ignore storage quota errors
   }
 }
 
 export async function initStore() {
-  // 1. Load from localStorage or seed
+  // 1. Load from platform storage (Web localStorage, Android AsyncStorage, iOS Preferences) or seed
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = await getPlatform().storage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       state.lang = parsed.lang || 'en';
@@ -480,7 +506,7 @@ function mergeOwnerData(ownerBiz, ownerOrders) {
 }
 
 export function resetDemoData() {
-  localStorage.removeItem(STORAGE_KEY);
+  getPlatform().storage.removeItem(STORAGE_KEY);
   state.businesses = structuredClone(SEED_BUSINESSES);
   state.orders = structuredClone(SEED_ORDERS);
   state.cart = [];

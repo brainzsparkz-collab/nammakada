@@ -199,7 +199,7 @@ export function renderPage1Onboarding() {
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-sqink">Voice &amp; Snap-to-Menu Onboarding</h2>
           <p class="text-xs sm:text-sm text-sqslate max-w-2xl">
-            Novice home cooks never need to type a spreadsheet. Snap a photo of a handwritten notebook price list or record a 60-second voice note in Tamil, Kannada, Malayalam, or Telugu — NammaLocal extracts bilingual SKU cards for 1-tap confirmation.
+            Novice home cooks never need to type a spreadsheet. Snap a photo of a handwritten notebook price list or record a 60-second voice note in Tamil, Kannada, Malayalam, or Telugu — LocalMarket extracts bilingual SKU cards for 1-tap confirmation.
           </p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
