@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaLocal — Friction-Layer UI Reference & Spec for agy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --nl-bg: #F6F7F9;
+      --nl-surface: #FFFFFF;
+      --nl-ink: #111827;
+      --nl-slate: #4B5563;
+      --nl-border: #E2E5EC;
+      --nl-blue: #006AFF;
+      --nl-blue-dark: #0055CC;
+      --nl-saffron: #D95D24;
+      --nl-emerald: #059669;
+      --nl-wa-bg: #EFEAE2;
+      --nl-wa-bubble: #D9FDD3;
+    }
+
+    body {
+      background-color: var(--nl-bg);
+      color: var(--nl-ink);
+      font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Telugu', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Indian Standard Veg / Non-Veg / Egg Marks */
+    .diet-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .diet-mark.veg { border: 1.5px solid #059669; }
+    .diet-mark.veg::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #059669; }
+    .diet-mark.nonveg { border: 1.5px solid #9A3412; }
+    .diet-mark.nonveg::after {
+      content: ''; width: 0; height: 0;
+      border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 8px solid #9A3412;
+    }
+
+    /* Animated Equalizer Bars for Voice & IVR Simulators */
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      animation: eqPulse 0.8s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Kitchen Video Preview Modal (Page 3) -->
+  <div id="video-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" data-testid="kitchen-video-modal">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2 font-extrabold text-sm text-slate-900">
+          <span>🎥</span>
+          <span>10-Second Kitchen Hygiene Walkthrough</span>
+        </div>
+        <button onclick="closeVideoModal()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <!-- Simulated Interactive Kitchen Walkthrough Player -->
+        <div class="relative rounded-2xl bg-slate-900 text-white p-6 aspect-video flex flex-col justify-between overflow-hidden border border-slate-800">
+          <div class="flex items-center justify-between text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">● Verified Home Kitchen Clip</span>
+            <span id="video-timer-badge" class="font-mono bg-black/50 px-2.5 py-1 rounded-lg">00:04 / 00:10</span>
+          </div>
+          <div class="text-center my-auto space-y-2">
+            <div class="text-4xl">🧼 🍲 ✨</div>
+            <div id="video-caption" class="font-bold text-sm sm:text-base text-white">
+              "Stainless steel prep counter, RO water filter & covered spice jars"
+            </div>
+            <div class="text-xs text-slate-300">Recorded by Meenakshi Sundaram • Prestige Shantiniketan</div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="video-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 40%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>0:00 Prep Counter</span>
+              <span>0:05 RO Water & Utensils</span>
+              <span>0:10 Packaging</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setVideoClip(0, '00:02 / 00:10', 20, 'Clean granite & stainless steel wet-grinder station')" class="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">1. Prep Station</button>
+          <button onclick="setVideoClip(1, '00:06 / 00:10', 60, 'RO drinking water purifier & cold-pressed groundnut oil cans')" class="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">2. Ingredients & Water</button>
+          <button onclick="setVideoClip(2, '00:10 / 00:10', 100, 'Food-grade foil containers & sealed tamper-evident bags')" class="flex-1 min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">3. Eco Packaging</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Click FSSAI Basic Registration Modal (Page 3) -->
+  <div id="fssai-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" data-testid="fssai-wizard-modal">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-6">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">🛡️ FSSAI Basic Registration (₹100/yr)</span>
+        <button onclick="closeFssaiModal()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">Unlock "FSSAI Reg. Verified" Badge</h3>
+      <p class="text-xs text-slate-600 mb-4">For petty food manufacturers & home kitchens with turnover under ₹12 Lakhs/year. Enter an existing 14-digit number or simulate instant FoSCoS basic filing.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">14-Digit FSSAI Registration Number</label>
+          <input type="text" id="fssai-input-field" maxlength="14" value="21226019004821" class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-800">Pre-filled Owner Details:</div>
+          <div>• Applicant: Meenakshi Sundaram (Home Micro-Kitchen)</div>
+          <div>• Kind of Business: Petty Retailer / Home Food Preparer</div>
+          <div>• Govt Fee: ₹100 / year</div>
+        </div>
+        <button onclick="activateFssaiBadge()" data-testid="btn-confirm-fssai" class="w-full min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
+          ✓ Verify & Activate Storefront Badge
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSISTENT TOP SWITCHER BAR (5 Languages + Spec Header) -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-2xs" data-testid="top-spec-header">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Agent Reference Tag -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg">
+            N
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base sm:text-lg text-slate-900 tracking-tight">Namma<span class="text-blue-600">Local</span></span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[11px] font-semibold">agy UI Spec</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium" data-i18n="header_sub">
+              6 Interactive Sample Pages Solving Real-World South Indian Hyperlocal Friction
+            </p>
+          </div>
+        </div>
+
+        <!-- 5-Language Switcher + Global Schema Toggle -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl px-2.5 min-h-[42px]" data-testid="language-switcher-box">
+            <span class="text-xs mr-1.5" aria-hidden="true">🌐</span>
+            <select id="lang-select" onchange="setLanguage(this.value)" aria-label="Select Language" data-testid="language-select" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer">
+              <option value="en">EN • English</option>
+              <option value="ta">TA • தமிழ்</option>
+              <option value="kn">KN • ಕನ್ನಡ</option>
+              <option value="ml">ML • മലയാളം</option>
+              <option value="te">TE • తెలుగు</option>
+            </select>
+          </div>
+
+          <button onclick="toggleGlobalSchemaDrawer()" data-testid="btn-toggle-schema" class="min-h-[42px] px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <span>{ }</span>
+            <span class="hidden sm:inline" data-i18n="btn_schema">JSON Schema</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 DEDICATED SAMPLE PAGE TABS -->
+      <nav aria-label="Friction Layer Sample Pages" class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar" data-testid="page-tab-bar">
+        ${[
+          { id: 1, icon: "🎙️", key: "tab_1", fallback: "1. Voice & Snap Menu" },
+          { id: 2, icon: "💬", key: "tab_2", fallback: "2. WhatsApp & IVR Console" },
+          { id: 3, icon: "🛡️", key: "tab_3", fallback: "3. Community Trust & FSSAI" },
+          { id: 4, icon: "🛵", key: "tab_4", fallback: "4. Batching & Cluster Drops" },
+          { id: 5, icon: "📊", key: "tab_5", fallback: "5. Prep Sheet, Ledger & UPI" },
+          { id: 6, icon: "📍", key: "tab_6", fallback: "6. Pin-Code Liquidity Gate" }
+        ].map(tab => `
+          <button
+            id="nav-tab-${tab.id}"
+            data-testid="tab-page-${tab.id}"
+            onclick="selectSamplePage(${tab.id})"
+            class="min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 border transition"
+          >
+            <span>${tab.icon}</span>
+            <span data-i18n="${tab.key}">${tab.fallback}</span>
+          </button>
+        `).join("")}
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="app-workspace" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-6"></main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 text-xs text-slate-500 mt-10">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="font-bold text-slate-800">NammaLocal Implementation Reference • Built for agy</div>
+      <div>All components include <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">data-testid</code> hooks, CSS variables, and live JSON payloads.</div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 5-LANGUAGE LOCALIZATION DICTIONARY (EN, TA, KN, ML, TE)
+    // =========================================================================
+    const I18N = {
+      en: {
+        header_sub: "6 Interactive Sample Pages Solving Real-World South Indian Hyperlocal Friction",
+        btn_schema: "JSON Schema",
+        tab_1: "1. Voice & Snap Menu",
+        tab_2: "2. WhatsApp & IVR Console",
+        tab_3: "3. Community Trust & FSSAI",
+        tab_4: "4. Batching & Cluster Drops",
+        tab_5: "5. Prep Sheet, Ledger & UPI",
+        tab_6: "6. Pin-Code Liquidity Gate",
+        p1_title: "Voice & Snap-to-Menu Onboarding",
+        p1_friction: "Friction Layer #1: Novice home cooks & tailors struggle to type 15+ bilingual SKUs into web forms.",
+        p1_solution: "Solution: 1-tap handwritten notebook photo OCR or 60-second regional voice dictation into bilingual SKU cards.",
+        p2_title: "WhatsApp Action Cards & IVR Fallback Console",
+        p2_friction: "Friction Layer #2: Home cooks have wet/flour-covered hands and do not watch browser dashboards.",
+        p2_solution: "Solution: Interactive WhatsApp [Accept] / [Out of Stock] buttons with an automated 4-minute regional IVR call fallback.",
+        p3_title: "Micro-Community Trust & Kitchen Proof Storefront",
+        p3_friction: "Friction Layer #3: Generic 5-star ratings fail to build neighbor trust for unbranded home food.",
+        p3_solution: "Solution: Apartment-specific endorsement counters, 10s kitchen hygiene clip, and 1-click ₹100/yr FSSAI registration.",
+        p4_title: "Scheduled Batching & Apartment Cluster Drops",
+        p4_friction: "Friction Layer #4: ₹150 tiffin orders cannot absorb ₹60 instant courier fees.",
+        p4_solution: "Solution: Daily cutoff windows, <1 km self-pickup with door-number unlock, and 8-box apartment gate cluster drops.",
+        p5_title: "Today's Batch Prep Sheet, Tiffin Ledger & Dynamic UPI",
+        p5_friction: "Friction Layer #5: Sellers lose track of GPay screenshots and move repeat customers off-platform.",
+        p5_solution: "Solution: Aggregated kitchen prep counts, prepaid tiffin credit ledger, and Order-ID-tagged upi://pay deep links.",
+        p6_title: "Pin-Code & Apartment-Cluster Liquidity Seeding",
+        p6_friction: "Friction Layer #6: Launching statewide spreads 50 sellers too thin, leaving every search empty.",
+        p6_solution: "Solution: Lock neighborhood launch until 15+ active sellers across 4 core verticals exist within one 2 km pocket."
+      },
+      ta: {
+        header_sub: "தென்னிந்திய வீட்டுத் தொழில் சவால்களுக்கான 6 நேரடி மாதிரி பக்கங்கள்",
+        btn_schema: "JSON அமைப்பு",
+        tab_1: "1. குரல் & புகைப்பட மெனு",
+        tab_2: "2. வாட்ஸ்அப் & அழைப்பு கன்சோல்",
+        tab_3: "3. அபார்ட்மென்ட் நம்பிக்கை & FSSAI",
+        tab_4: "4. நேர ஒதுக்கீடு & குழு டெலிவரி",
+        tab_5: "5. சமையல் கணக்கு, லெட்ஜர் & UPI",
+        tab_6: "6. பின்கோடு & குடியிருப்பு தொடக்கம்",
+        p1_title: "குரல் & கையெழுத்து மெனு பதிவு (Voice & Snap-to-Menu)",
+        p1_friction: "சவால் #1: வீட்டு சமையல் கலைஞர்கள் 15 பொருட்களை டைப் செய்வது கடினம்.",
+        p1_solution: "தீர்வு: நோட்டுப் புத்தகப் புகைப்படம் அல்லது 60 வினாடி தமிழ் குரல் மூலம் உடனடி பட்டியல் உருவாக்கம்.",
+        p2_title: "வாட்ஸ்அப் பட்டன்கள் & தானியங்கி தொலைபேசி அழைப்பு",
+        p2_friction: "சவால் #2: சமையலறையில் வேலை செய்யும்போது இணையதளத்தை பார்த்துக் கொண்டிருக்க முடியாது.",
+        p2_solution: "தீர்வு: வாட்ஸ்அப்பில் [ஏற்கவும்] பட்டன் மற்றும் 4 நிமிடத்தில் தமிழ் IVR அழைப்பு வசதி.",
+        p3_title: "அபார்ட்மென்ட் நம்பிக்கை & சமையலறை சான்று",
+        p3_friction: "சவால் #3: அறிமுகமில்லாத வீட்டு உணவை வாங்க அண்டை வீட்டார் தயங்குவார்கள்.",
+        p3_solution: "தீர்வு: குடியிருப்பு பரிந்துரை எண்ணிக்கை, 10 வினாடி சமையலறை வீடியோ & ₹100 FSSAI பதிவு.",
+        p4_title: "நேர ஒதுக்கீடு & அபார்ட்மென்ட் கேட் டெலிவரி",
+        p4_friction: "சவால் #4: ₹150 டிபன் ஆர்டருக்கு ₹60 டெலிவரி கட்டணம் கட்டுப்படியாகாது.",
+        p4_solution: "தீர்வு: குறிப்பிட்ட நேர ஆர்டர், <1 கி.மீ நேரடி பிக்கப் மற்றும் 8 டிபன்களை ஒன்றாக அனுப்பும் வசதி.",
+        p5_title: "இன்றைய தயாரிப்பு பட்டியல், டிபன் லெட்ஜர் & UPI",
+        p5_friction: "சவால் #5: GPay ஸ்கிரீன்ஷாட்களை சரிபார்ப்பதும் மாதாந்திர கணக்கும் சிரமம்.",
+        p5_solution: "தீர்வு: மொத்த சமையல் அளவு, மாதாந்திர டிபன் கணக்கு மற்றும் ஆர்டர் எண் கொண்ட UPI இணைப்பு.",
+        p6_title: "பின்கோடு & அபார்ட்மென்ட் தொடக்க அளவுகோல்",
+        p6_friction: "சவால் #6: ஒரே நேரத்தில் நகரம் முழுவதும் தொடங்கினால் கடைகள் குறைவாகத் தெரியும்.",
+        p6_solution: "தீர்வு: 2 கி.மீ சுற்றளவில் 15+ கடைகள் சேர்ந்த பிறகே அடுத்த பகுதியைத் திறத்தல்."
+      },
+      kn: {
+        header_sub: "ದಕ್ಷಿಣ ಭಾರತದ ಗೃಹ ಉದ್ಯಮದ ಸವಾಲುಗಳಿಗೆ 6 ಮಾದರಿ ಪುಟಗಳು",
+        btn_schema: "JSON ಸ್ಕೀಮಾ",
+        tab_1: "1. ಧ್ವನಿ ಮತ್ತು ಫೋಟೋ ಮೆನು",
+        tab_2: "2. ವಾಟ್ಸಾಪ್ ಮತ್ತು IVR ಕರೆ",
+        tab_3: "3. ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ನಂಬಿಕೆ & FSSAI",
+        tab_4: "4. ಬ್ಯಾಚ್ ಸಮಯ ಮತ್ತು ಡೆಲಿವರಿ",
+        tab_5: "5. ಅಡುಗೆ ಪಟ್ಟಿ, ಲೆಡ್ಜರ್ & UPI",
+        tab_6: "6. ಪಿನ್-ಕೋಡ್ ಸಾಂದ್ರತೆ ಗೇಟ್",
+        p1_title: "ಧ್ವನಿ ಮತ್ತು ಕೈಬರಹದ ಮೆನು ನೋಂದಣಿ",
+        p1_friction: "ಸವಾಲು #1: ಹೊಸ ಗೃಹ ಉದ್ಯಮಿಗಳಿಗೆ 15+ ಐಟಂಗಳನ್ನು ಟೈಪ್ ಮಾಡುವುದು ಕಷ್ಟ.",
+        p1_solution: "ಪರಿಹಾರ: ನೋಟ್‌ಬುಕ್ ಫೋಟೋ ಅಥವಾ 60 ಸೆಕೆಂಡ್ ಕನ್ನಡ ಧ್ವನಿಯ ಮೂಲಕ ತಕ್ಷಣ ಮೆನು ರಚನೆ.",
+        p2_title: "ವಾಟ್ಸಾಪ್ ಆಕ್ಷನ್ ಕಾರ್ಡ್ ಮತ್ತು IVR ಕರೆ",
+        p2_friction: "ಸವಾಲು #2: ಅಡುಗೆಮನೆಯಲ್ಲಿ ಕೆಲಸ ಮಾಡುವಾಗ ವೆಬ್‌ಸೈಟ್ ನೋಡಲು ಸಾಧ್ಯವಾಗುವುದಿಲ್ಲ.",
+        p2_solution: "ಪರಿಹಾರ: ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ [ಸ್ವೀಕರಿಸಿ] ಬಟನ್ ಮತ್ತು 4 ನಿಮಿಷಗಳಲ್ಲಿ ಕನ್ನಡ IVR ಫೋನ್ ಕರೆ.",
+        p3_title: "ಸಮುದಾಯದ ನಂಬಿಕೆ ಮತ್ತು ಅಡುಗೆಮನೆ ವೀಡಿಯೊ",
+        p3_friction: "ಸವಾಲು #3: ಅಪರಿಚಿತ ಮನೆ ಅಡುಗೆಯನ್ನು ಖರೀದಿಸಲು ನೆರೆಹೊರೆಯವರು ಹಿಂಜರಿಯುತ್ತಾರೆ.",
+        p3_solution: "ಪರಿಹಾರ: ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರ್ಡರ್ ಎಣಿಕೆ, 10 ಸೆಕೆಂಡ್ ಅಡುಗೆಮನೆ ಕ್ಲಿಪ್ ಮತ್ತು ₹100 FSSAI ಬ್ಯಾಡ್ಜ್.",
+        p4_title: "ನಿಗದಿತ ಸಮಯ ಮತ್ತು ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಗೇಟ್ ಡೆಲಿವರಿ",
+        p4_friction: "ಸವಾಲು #4: ₹150 ಟಿಫನ್ ಆರ್ಡರ್‌ಗೆ ₹60 ಕೊರಿಯರ್ ಶುಲ್ಕ ಹೊರೆಯಾಗುತ್ತದೆ.",
+        p4_solution: "ಪರಿಹಾರ: ನಿಗದಿತ ಕಟ್-ಆಫ್ ಸಮಯ, <1 ಕಿ.ಮೀ ಪಿಕಪ್ ಮತ್ತು 8 ಬಾಕ್ಸ್‌ಗಳ ಒಟ್ಟಿಗೆ ಡೆಲಿವರಿ.",
+        p5_title: "ಇಂದಿನ ಅಡುಗೆ ಪಟ್ಟಿ, ಟಿಫನ್ ಲೆಡ್ಜರ್ ಮತ್ತು UPI",
+        p5_friction: "ಸವಾಲು #5: GPay ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳನ್ನು ಹುಡುಕುವುದು ಮತ್ತು ತಿಂಗಳ ಲೆಕ್ಕ ಇಡುವುದು ಕಷ್ಟ.",
+        p5_solution: "ಪರಿಹಾರ: ಒಟ್ಟು ಅಡುಗೆ ಪ್ರಮಾಣ, ಪ್ರಿಪೇಯ್ಡ್ ಟಿಫನ್ ಲೆಡ್ಜರ್ ಮತ್ತು ಆರ್ಡರ್-ID UPI ಲಿಂಕ್.",
+        p6_title: "ಪಿನ್-ಕೋಡ್ ಮತ್ತು ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಲಿಕ್ವಿಡಿಟಿ ಗೇಟ್",
+        p6_friction: "ಸವಾಲು #6: ರಾಜ್ಯಾದ್ಯಂತ ಒಮ್ಮೆಲೇ ಪ್ರಾರಂಭಿಸಿದರೆ ಪ್ರತಿ ಏರಿಯಾದಲ್ಲಿ ಅಂಗಡಿಗಳು ಕಡಿಮೆ ಕಾಣುತ್ತವೆ.",
+        p6_solution: "ಪರಿಹಾರ: 2 ಕಿ.ಮೀ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ 15+ ಸಕ್ರಿಯ ಮಾರಾಟಗಾರರು ಸೇರಿದ ನಂತರವೇ ಮುಂದಿನ ಏರಿಯಾ ತೆರೆಯಿರಿ."
+      },
+      ml: {
+        header_sub: "ദക്ഷിണേന്ത്യൻ ഗാർഹിക സംരംഭങ്ങളുടെ വെല്ലുവിളികൾക്കുള്ള 6 മാതൃകാ പേജുകൾ",
+        btn_schema: "JSON സ്കീമ",
+        tab_1: "1. വോയ്‌സ് & ഫോട്ടോ മെനു",
+        tab_2: "2. വാട്സ്ആപ്പ് & IVR കോൾ",
+        tab_3: "3. അപ്പാർട്ട്മെന്റ് വിശ്വാസം & FSSAI",
+        tab_4: "4. ബാച്ച് സമയവും ഡെലിവറിയും",
+        tab_5: "5. പാചക ലിസ്റ്റ്, ലെഡ്ജർ & UPI",
+        tab_6: "6. പിൻ-കോഡ് ലിക്വിഡിറ്റി ഗേറ്റ്",
+        p1_title: "വോയ്‌സ് & നോട്ട്ബുക്ക് ഫോട്ടോ മെനു ഓൺബോർഡിംഗ്",
+        p1_friction: "വെല്ലുവിളി #1: പുതിയ സംരംഭകർക്ക് 15+ വിഭവങ്ങൾ ടൈപ്പ് ചെയ്യുന്നത് ബുദ്ധിമുട്ടാണ്.",
+        p1_solution: "പരിഹാരം: നോട്ട്ബുക്ക് ഫോട്ടോ അല്ലെങ്കിൽ 60 സെക്കൻഡ് മലയാളം ശബ്ദത്തിലൂടെ ഉടൻ കാറ്റലോഗ് തയ്യാറാക്കാം.",
+        p2_title: "വാട്സ്ആപ്പ് ആക്ഷൻ കാർഡും IVR കോളും",
+        p2_friction: "വെല്ലുവിളി #2: അടുക്കളയിൽ ജോലി ചെയ്യുമ്പോൾ വെബ് ഡാഷ്‌ബോർഡ് നോക്കാൻ കഴിയില്ല.",
+        p2_solution: "പരിഹാരം: വാട്സ്ആപ്പിൽ [സ്വീകരിക്കുക] ബട്ടണും 4 മിനിറ്റിനുള്ളിൽ മലയാളം IVR ഫോൺ കോളും.",
+        p3_title: "അപ്പാർട്ട്മെന്റ് വിശ്വാസവും കിച്ചൺ വീഡിയോയും",
+        p3_friction: "വെല്ലുവിളി #3: പരിചയമില്ലാത്ത വീട്ടിലെ ഭക്ഷണം വാങ്ങാൻ അയൽക്കാർ മടിക്കുന്നു.",
+        p3_solution: "പരിഹാരം: അപ്പാർട്ട്മെന്റ് ഓർഡർ കണക്ക്, 10 സെക്കൻഡ് കിച്ചൺ വീഡിയോ, ₹100 FSSAI രജിസ്ട്രേഷൻ.",
+        p4_title: "സമയക്രമവും അപ്പാർട്ട്മെന്റ് ഗേറ്റ് ഡെലിവറിയും",
+        p4_friction: "വെല്ലുവിളി #4: ₹150 ടിഫിൻ ഓർഡറിന് ₹60 കൊറിയർ ചാർജ് താങ്ങാനാവില്ല.",
+        p4_solution: "പരിഹാരം: നിശ്ചിത കട്ട്-ഓഫ് സമയം, <1 കി.മീ പിക്കപ്പ്, 8 ടിഫിനുകൾ ഒരുമിച്ച് എത്തിക്കുന്ന രീതി.",
+        p5_title: "ഇന്നത്തെ പാചക ലിസ്റ്റ്, ടിഫിൻ ലെഡ്ജർ & UPI",
+        p5_friction: "വെല്ലുവിളി #5: GPay സ്ക്രീൻഷോട്ടുകൾ പരിശോധിക്കുന്നതും മാസക്കണക്കും ബുദ്ധിമുട്ടാണ്.",
+        p5_solution: "പരിഹാരം: ആകെ പാചക അളവ്, പ്രീപെയ്ഡ് ടിഫിൻ ലെഡ്ജർ, ഓർഡർ-ID ഉള്ള UPI ലിങ്ക്.",
+        p6_title: "പിൻ-കോഡ് & അപ്പാർട്ട്മെന്റ് ലിക്വിഡിറ്റി ഗേറ്റ്",
+        p6_friction: "വെല്ലുവിളി #6: സംസ്ഥാനത്തുടനീളം ഒന്നിച്ച് തുടങ്ങിയാൽ തിരയുമ്പോൾ കടകൾ കുറവായിരിക്കും.",
+        p6_solution: "പരിഹാരം: 2 കി.മീ ചുറ്റളവിൽ 15+ സംരംഭകർ ആയതിന് ശേഷം മാത്രം അടുത്ത സ്ഥലം തുറക്കുക."
+      },
+      te: {
+        header_sub: "దక్షిణ భారత గృహ వ్యాపార సవాళ్లను పరిష్కరించే 6 నమూనా పేజీలు",
+        btn_schema: "JSON స్కీమా",
+        tab_1: "1. వాయిస్ & ఫోటో మెనూ",
+        tab_2: "2. వాట్సాప్ & IVR కన్సోల్",
+        tab_3: "3. కమ్యూనిటీ నమ్మకం & FSSAI",
+        tab_4: "4. బ్యాచ్ సమయం & క్లస్టర్ డ్రాప్స్",
+        tab_5: "5. ప్రిపరేషన్ షీట్, లెడ్జర్ & UPI",
+        tab_6: "6. పిన్-కోడ్ లిక్విడిటీ గేట్",
+        p1_title: "వాయిస్ & నోట్‌బుక్ ఫోటో మెనూ ఆన్‌బోర్డింగ్",
+        p1_friction: "సవాలు #1: కొత్త గృహ వ్యాపారులకు 15+ వంటకాలను టైప్ చేయడం కష్టం.",
+        p1_solution: "పరిష్కారం: నోట్‌బుక్ ఫోటో లేదా 60 సెకన్ల తెలుగు వాయిస్ ద్వారా వెంటనే మెనూ తయారీ.",
+        p2_title: "వాట్సాప్ యాక్షన్ కార్డ్స్ & IVR కాల్ కన్సోల్",
+        p2_friction: "సవాలు #2: వంటగదిలో పనిచేస్తున్నప్పుడు వెబ్ డ్యాష్‌బోర్డ్ చూడటం కుదరదు.",
+        p2_solution: "పరిష్కారం: వాట్సాప్‌లో [అంగీకరించు] బటన్ మరియు 4 నిమిషాల్లో తెలుగు IVR కాల్ అలర్ట్.",
+        p3_title: "అపార్ట్‌మెంట్ నమ్మకం & కిచెన్ వీడియో ప్రూఫ్",
+        p3_friction: "సవాలు #3: తెలియని ఇంటి వంటలను ఆర్డర్ చేయడానికి పొరుగువారు సందేహిస్తారు.",
+        p3_solution: "పరిష్కారం: అపార్ట్‌మెంట్ ఆర్డర్ కౌంట్, 10 సెకన్ల కిచెన్ వీడియో & ₹100 FSSAI బ్యాడ్జ్.",
+        p4_title: "షెడ్యూల్డ్ బ్యాచింగ్ & అపార్ట్‌మెంట్ క్లస్టర్ డ్రాప్స్",
+        p4_friction: "సవాలు #4: ₹150 టిఫిన్ ఆర్డర్‌కు ₹60 డెలివరీ ఛార్జీ భరించలేరు.",
+        p4_solution: "పరిష్కారం: కట్-ఆఫ్ సమయాలు, <1 కి.మీ పికప్ మరియు 8 టిఫిన్ బాక్స్‌ల క్లస్టర్ డెలివరీ.",
+        p5_title: "నేటి బ్యాచ్ ప్రిపరేషన్ షీట్, టిఫిన్ లెడ్జర్ & UPI",
+        p5_friction: "సవాలు #5: GPay స్క్రీన్‌షాట్‌లను వెతకడం మరియు నెలవారీ లెక్కలు ఉంచడం కష్టం.",
+        p5_solution: "పరిష్కారం: మొత్తం వంట పరిమాణం, ప్రీపెయిడ్ టిఫిన్ లెడ్జర్ & ఆర్డర్-ID UPI లింక్.",
+        p6_title: "పిన్-కోడ్ & అపార్ట్‌మెంట్ లిక్విడిటీ గేట్",
+        p6_friction: "సవాలు #6: రాష్ట్రవ్యాప్తంగా ఒకేసారి ప్రారంభిస్తే ప్రతి ఏరియాలో షాపులు తక్కువగా కనిపిస్తాయి.",
+        p6_solution: "పరిష్కారం: 2 కి.మీ పరిధిలో 15+ వ్యాపారాలు చేరిన తర్వాతే తదుపరి ఏరియాను తెరవండి."
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE FOR ALL 6 SAMPLE PAGES
+    // =========================================================================
+    let state = {
+      lang: "en",
+      activePage: 1,
+      showSchemaInspector: true,
+
+      // Page 1: Voice & Snap-to-Menu State
+      p1Mode: "photo", // photo | voice
+      p1VoiceLang: "ta", // ta | kn | ml | te
+      p1IsRecording: false,
+      p1ExtractedSkus: [
+        { id: "sku-1", nameEn: "Idli Podi (Sesame & Garlic)", nameLocal: "எள்ளு பூண்டு இட்லி பொடி", unit: "250g Pouch", price: 120, diet: "veg", cutoff: "Same-day ready", confirmed: true },
+        { id: "sku-2", nameEn: "Homestyle South Indian Lunch Meals", nameLocal: "வீட்டு சாப்பாடு (சாம்பார், ரசம், கூட்டு)", unit: "750ml Tiffin Box", price: 130, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+        { id: "sku-3", nameEn: "Crispy Kara Murukku (Butter)", nameLocal: "வெண்ணெய் கார முறுக்கு", unit: "200g Pack", price: 95, diet: "veg", cutoff: "24 hrs notice", confirmed: false }
+      ],
+
+      // Page 2: WhatsApp Action Cards & IVR Fallback State
+      p2OrderStatus: "pending", // pending | accepted | out_of_stock
+      p2SecondsLeft: 238, // 03:58 countdown to 4-min IVR call
+      p2IvrTriggered: false,
+      p2IvrPressedDigit: null,
+
+      // Page 3: Micro-Community Trust & FSSAI State
+      p3FssaiVerified: false,
+      p3FssaiNumber: "21226019004821",
+      p3EndorsementCount: 18,
+      p3UserEndorsed: false,
+
+      // Page 4: Scheduled Batching & Apartment Cluster Drops State
+      p4SelectedSlot: "lunch_1030", // morning_0730 | lunch_1030 | weekend_1700
+      p4FulfillmentMode: "pickup", // pickup | cluster_drop
+      p4OrderAccepted: false,
+      p4RunnerDispatched: false,
+
+      // Page 5: Batch Prep Sheet, Tiffin Ledger & Dynamic UPI State
+      p5Subscribers: [
+        { id: "sub-1", name: "Karthik S.", flat: "Tower 4, 802", plan: "20 Lunch Meals", remaining: 14, status: "active" },
+        { id: "sub-2", name: "Divya Ramesh", flat: "Tower 2, 305", plan: "20 Lunch Meals", remaining: 9, status: "skipped_today" },
+        { id: "sub-3", name: "Arun & Deepa", flat: "Tower 7, 1104", plan: "30 Dinner Tiffins", remaining: 22, status: "active" },
+        { id: "sub-4", name: "Lakshmi Narayanan", flat: "Villa 19", plan: "15 Diet Combos", remaining: 3, status: "low_balance" }
+      ],
+      p5UpiOrderId: "ORD-4821",
+      p5UpiAmount: 260,
+      p5UpiPaidReconciled: false,
+
+      // Page 6: Pin-Code & Apartment-Cluster Liquidity Seeding State
+      p6ActiveCluster: "shantiniketan", // shantiniketan | velachery | jayanagar
+      p6Sellers: {
+        kitchen: 7,
+        pantry: 4,
+        tailoring: 3,
+        tutors: 2
+      }
+    };
+
+    const VOICE_PRESETS = {
+      ta: {
+        langLabel: "தமிழ் (Tamil)",
+        transcript: "“நான் தினமும் காலை 10:30 மணிக்குள் மதிய சாப்பாடு 130 ரூபாய்க்கும், 250 கிராம் எள்ளு இட்லி பொடி 120 ரூபாய்க்கும் வீட்டிலேயே சுத்தமாக செய்து தருகிறேன்.”",
+        items: [
+          { id: "v-ta-1", nameEn: "Homestyle South Indian Lunch Meals", nameLocal: "வீட்டு மதிய சாப்பாடு", unit: "1 Tiffin Box", price: 130, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+          { id: "v-ta-2", nameEn: "Sesame Idli Podi", nameLocal: "எள்ளு இட்லி பொடி", unit: "250g Pouch", price: 120, diet: "veg", cutoff: "Same-day ready", confirmed: true }
+        ]
+      },
+      kn: {
+        langLabel: "ಕನ್ನಡ (Kannada)",
+        transcript: "“ನಾನು ಬೆಳಿಗ್ಗೆ 10:30 ರ ಒಳಗೆ ಮನೆ ಊಟ 130 ರೂಪಾಯಿಗೆ ಮತ್ತು 250 ಗ್ರಾಂ ಶೇಂಗಾ ಚಟ್ನಿ ಪುಡಿ 110 ರೂಪಾಯಿಗೆ ಮಾಡಿಕೊಡುತ್ತೇನೆ.”",
+        items: [
+          { id: "v-kn-1", nameEn: "Homestyle Karnataka Oota", nameLocal: "ಮನೆ ಊಟ (ಬಿಸಿಬೇಳೆ ಬಾತ್ & ಅನ್ನ)", unit: "1 Tiffin Box", price: 130, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+          { id: "v-kn-2", nameEn: "Roasted Groundnut Chutney Pudi", nameLocal: "ಶೇಂಗಾ ಚಟ್ನಿ ಪುಡಿ", unit: "250g Pouch", price: 110, diet: "veg", cutoff: "Same-day ready", confirmed: true }
+        ]
+      },
+      ml: {
+        langLabel: "മലയാളം (Malayalam)",
+        transcript: "“രാവിലെ 10:30-ന് മുമ്പ് ഓർഡർ ചെയ്താൽ കേരള ഊണ് 140 രൂപയ്ക്കും, 250 ഗ്രാം ചമ്മന്തിപ്പൊടി 125 രൂപയ്ക്കും വീട്ടിൽ തയ്യാറാക്കി നൽകും.”",
+        items: [
+          { id: "v-ml-1", nameEn: "Homestyle Kerala Sadhya Oonu", nameLocal: "കേരള വീട്ടിലെ ഊണ്", unit: "Banana Leaf Pack", price: 140, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+          { id: "v-ml-2", nameEn: "Roasted Coconut Chammanthi Podi", nameLocal: "തേങ്ങാ ചമ്മന്തിപ്പൊടി", unit: "250g Jar", price: 125, diet: "veg", cutoff: "Same-day ready", confirmed: true }
+        ]
+      },
+      te: {
+        langLabel: "తెలుగు (Telugu)",
+        transcript: "“ఉదయం 10:30 లోపు ఆర్డర్ చేస్తే ఇంటి భోజనం 130 రూపాయలకు, మరియు 250 గ్రాముల కరివేపాకు కారంపొడి 120 రూపాయలకు అందిస్తాను.”",
+        items: [
+          { id: "v-te-1", nameEn: "Homestyle Andhra Veg Bhojanam", nameLocal: "ఇంటి శాకాహార భోజనం", unit: "1 Tiffin Box", price: 130, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+          { id: "v-te-2", nameEn: "Karivepaku (Curry Leaf) Karampodi", nameLocal: "కరివేపాకు కారంపొడి", unit: "250g Pouch", price: 120, diet: "veg", cutoff: "Same-day ready", confirmed: true }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. HELPERS (i18n, Formatting, XSS Escape, Toasts)
+    // =========================================================================
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    }
+
+    function formatINR(val) {
+      return "₹" + (Number(val) || 0).toLocaleString("en-IN");
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showToast(msg, type = "info") {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      const cls = type === "success"
+        ? "bg-emerald-900 text-white border-emerald-700"
+        : type === "error"
+          ? "bg-red-900 text-white border-red-700"
+          : "bg-slate-900 text-white border-slate-700";
+      el.className = `${cls} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-opacity`;
+      el.innerHTML = `<span>${type === "success" ? "✅" : type === "error" ? "⚠️" : "ℹ️"}</span><span>${escapeHTML(msg)}</span>`;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    function copyTextSafe(text, toastMsg = "Copied to clipboard!") {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(toastMsg, "success");
+      } catch (e) {
+        showToast("Unable to copy automatically.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      render();
+    }
+
+    function selectSamplePage(pageNum) {
+      state.activePage = pageNum;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function toggleGlobalSchemaDrawer() {
+      state.showSchemaInspector = !state.showSchemaInspector;
+      render();
+    }
+
+    // =========================================================================
+    // 4. SHARED PAGE BANNER + LIVE JSON SCHEMA INSPECTOR WRAPPER
+    // =========================================================================
+    function renderPageShell(pageNum, titleKey, frictionKey, solutionKey, innerHtml, schemaObj) {
+      return `
+        <div class="space-y-6" data-testid="sample-page-${pageNum}">
+          <!-- Friction -> Engineering Solution Banner -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 font-mono text-xs font-bold">
+                    SAMPLE PAGE 0${pageNum} / 06
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-md bg-orange-50 text-orange-800 border border-orange-200 text-xs font-bold">
+                    ${escapeHTML(t(frictionKey))}
+                  </span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                  ${escapeHTML(t(titleKey))}
+                </h1>
+                <p class="text-xs sm:text-sm text-emerald-800 font-semibold">
+                  ✓ ${escapeHTML(t(solutionKey))}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${pageNum > 1 ? `<button onclick="selectSamplePage(${pageNum - 1})" class="min-h-[42px] px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800">← Prev</button>` : ""}
+                ${pageNum < 6 ? `<button onclick="selectSamplePage(${pageNum + 1})" class="min-h-[42px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Next Sample Page →</button>` : ""}
+              </div>
+            </div>
+          </section>
+
+          <!-- Main Interactive UI Reference Canvas -->
+          <div>${innerHtml}</div>
+
+          <!-- Live JSON Contract & State Inspector for agy -->
+          ${state.showSchemaInspector ? `
+            <section class="bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 overflow-hidden" data-testid="json-schema-inspector-${pageNum}">
+              <div class="px-5 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs font-mono">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <span class="font-bold text-white">agy Component Contract & Live State JSON (Page 0${pageNum})</span>
+                </div>
+                <button onclick="copyPageSchema(${pageNum})" class="min-h-[34px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono font-semibold text-emerald-300">
+                  Copy JSON
+                </button>
+              </div>
+              <pre id="schema-pre-${pageNum}" class="p-5 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">${escapeHTML(JSON.stringify(schemaObj, null, 2))}</pre>
+            </section>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function copyPageSchema(pageNum) {
+      const pre = document.getElementById(`schema-pre-${pageNum}`);
+      if (pre) copyTextSafe(pre.textContent, `Page 0${pageNum} JSON contract copied!`);
+    }
+
+    // =========================================================================
+    // 5. PAGE 1: VOICE & SNAP-TO-MENU ONBOARDING
+    // =========================================================================
+    function renderPage1VoiceSnap() {
+      const preset = VOICE_PRESETS[state.p1VoiceLang] || VOICE_PRESETS.ta;
+
+      const html = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Zero-Typing Ingestion Input (Notebook Photo OCR or 60s Voice) -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5" data-testid="p1-ingestion-card">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+              <button onclick="setP1Mode('photo')" data-testid="btn-p1-mode-photo" class="min-h-[42px] rounded-lg text-xs font-extrabold transition ${state.p1Mode === 'photo' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+                📸 Snap Notebook Menu
+              </button>
+              <button onclick="setP1Mode('voice')" data-testid="btn-p1-mode-voice" class="min-h-[42px] rounded-lg text-xs font-extrabold transition ${state.p1Mode === 'voice' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+                🎙️ 60s Regional Voice
+              </button>
+            </div>
+
+            ${state.p1Mode === "photo" ? `
+              <!-- Simulated Handwritten Notebook Price List OCR -->
+              <div class="space-y-4">
+                <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 p-4 relative">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 mb-2">
+                    <span>📓 Sample Handwritten Notebook Page</span>
+                    <span class="px-2 py-0.5 rounded bg-white border border-amber-200">OCR Ready</span>
+                  </div>
+                  <!-- Simulated Ruled Notebook Lines -->
+                  <div class="bg-white rounded-xl border border-amber-200 p-4 space-y-2.5 font-serif italic text-slate-800 text-sm shadow-2xs">
+                    <div class="border-b border-blue-100 pb-1 flex justify-between">
+                      <span>1. Ellu Idli Podi (250g)</span>
+                      <span class="font-bold">Rs. 120/-</span>
+                    </div>
+                    <div class="border-b border-blue-100 pb-1 flex justify-between">
+                      <span>2. Full Veg Meals (Before 10:30 AM)</span>
+                      <span class="font-bold">Rs. 130/-</span>
+                    </div>
+                    <div class="border-b border-blue-100 pb-1 flex justify-between">
+                      <span>3. Butter Kara Murukku (200g)</span>
+                      <span class="font-bold">Rs. 95/-</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="runNotebookOcrSimulation()" data-testid="btn-run-notebook-ocr" class="w-full min-h-[48px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                  <span>✨</span> Extract Bilingual SKUs from Photo
+                </button>
+              </div>
+            ` : `
+              <!-- Simulated 60-Second South Indian Voice-to-Catalog Generator -->
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Spoken Language</label>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${Object.entries(VOICE_PRESETS).map(([code, obj]) => `
+                      <button onclick="setP1VoiceLang('${code}')" class="min-h-[40px] px-3 rounded-xl border text-xs font-bold text-left transition ${state.p1VoiceLang === code ? 'bg-blue-50 border-blue-600 text-blue-800' : 'bg-white border-slate-200 text-slate-700'}">
+                        ${escapeHTML(obj.langLabel)}
+                      </button>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-slate-900 text-white p-4 space-y-3">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-emerald-400">● Live Speech-to-SKU Parser</span>
+                    <span class="font-mono text-slate-400">00:14 / 01:00</span>
+                  </div>
+                  <!-- Animated Equalizer -->
+                  <div class="h-8 flex items-end justify-center gap-1.5 py-1">
+                    <span class="eq-bar w-1.5 h-6 bg-blue-400 rounded-full"></span>
+                    <span class="eq-bar w-1.5 h-8 bg-emerald-400 rounded-full"></span>
+                    <span class="eq-bar w-1.5 h-5 bg-blue-400 rounded-full"></span>
+                    <span class="eq-bar w-1.5 h-7 bg-emerald-400 rounded-full"></span>
+                    <span class="eq-bar w-1.5 h-4 bg-blue-400 rounded-full"></span>
+                  </div>
+                  <p class="text-xs sm:text-sm leading-relaxed text-slate-100 bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+                    ${escapeHTML(preset.transcript)}
+                  </p>
+                </div>
+
+                <button onclick="runVoiceCatalogSimulation()" data-testid="btn-run-voice-parse" class="w-full min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                  <span>🎙️</span> Convert Spoken Menu to Bilingual Cards
+                </button>
+              </div>
+            `}
+          </div>
+
+          <!-- Right Column: 1-Tap Bilingual SKU Confirmation Cards -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4" data-testid="p1-extracted-skus">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Auto-Generated Bilingual Catalog Draft</h2>
+                <p class="text-xs text-slate-500">Tap to confirm each item—zero typing required for novice sellers.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+                ${state.p1ExtractedSkus.filter(s => s.confirmed).length} / ${state.p1ExtractedSkus.length} Ready to Publish
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              ${state.p1ExtractedSkus.map(sku => `
+                <div class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${sku.confirmed ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <span class="diet-mark veg"></span>
+                      <span class="font-extrabold text-sm text-slate-900">${escapeHTML(sku.nameEn)}</span>
+                    </div>
+                    <div class="text-xs font-bold text-blue-700 pl-6">${escapeHTML(sku.nameLocal)}</div>
+                    <div class="flex flex-wrap items-center gap-2 pl-6 pt-1 text-xs text-slate-600">
+                      <span class="px-2 py-0.5 rounded bg-white border border-slate-200 font-semibold">${escapeHTML(sku.unit)}</span>
+                      <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">🕒 ${escapeHTML(sku.cutoff)}</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between sm:justify-end gap-3 pl-6 sm:pl-0">
+                    <span class="text-lg font-extrabold text-slate-900">${formatINR(sku.price)}</span>
+                    <button onclick="toggleP1SkuConfirm('${sku.id}')" class="min-h-[42px] px-4 rounded-xl font-bold text-xs transition ${sku.confirmed ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-100'}">
+                      ${sku.confirmed ? '✓ Confirmed' : 'Tap to Confirm'}
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="pt-2">
+              <button onclick="publishP1Catalog()" data-testid="btn-publish-p1-catalog" class="w-full min-h-[48px] px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition">
+                🚀 Publish Confirmed Items to Neighborhood Storefront
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(1, "p1_title", "p1_friction", "p1_solution", html, {
+        component: "VoiceAndSnapMenuOnboarding",
+        ingestionMode: state.p1Mode,
+        spokenLanguage: state.p1VoiceLang,
+        extractedCatalogItems: state.p1ExtractedSkus
+      });
+    }
+
+    function setP1Mode(mode) { state.p1Mode = mode; render(); }
+    function setP1VoiceLang(code) { state.p1VoiceLang = code; render(); }
+    function runNotebookOcrSimulation() {
+      state.p1ExtractedSkus = [
+        { id: "sku-1", nameEn: "Ellu Idli Podi (Sesame & Garlic)", nameLocal: "எள்ளு பூண்டு இட்லி பொடி", unit: "250g Pouch", price: 120, diet: "veg", cutoff: "Same-day ready", confirmed: true },
+        { id: "sku-2", nameEn: "Full South Indian Veg Meals", nameLocal: "முழு சைவ சாப்பாடு", unit: "750ml Tiffin Box", price: 130, diet: "veg", cutoff: "Order before 10:30 AM", confirmed: true },
+        { id: "sku-3", nameEn: "Butter Kara Murukku", nameLocal: "வெண்ணெய் கார முறுக்கு", unit: "200g Pack", price: 95, diet: "veg", cutoff: "24 hrs notice", confirmed: true }
+      ];
+      showToast("Extracted 3 bilingual items from handwritten notebook photo!", "success");
+      render();
+    }
+    function runVoiceCatalogSimulation() {
+      const preset = VOICE_PRESETS[state.p1VoiceLang] || VOICE_PRESETS.ta;
+      state.p1ExtractedSkus = JSON.parse(JSON.stringify(preset.items));
+      showToast(`Parsed ${preset.langLabel} voice note into bilingual SKUs!`, "success");
+      render();
+    }
+    function toggleP1SkuConfirm(id) {
+      const item = state.p1ExtractedSkus.find(x => x.id === id);
+      if (item) { item.confirmed = !item.confirmed; render(); }
+    }
+    function publishP1Catalog() {
+      const count = state.p1ExtractedSkus.filter(x => x.confirmed).length;
+      showToast(`Published ${count} bilingual items live with zero typing!`, "success");
+    }
+
+    // =========================================================================
+    // 6. PAGE 2: WHATSAPP ACTION CARDS & IVR FALLBACK CONSOLE
+    // =========================================================================
+    function renderPage2WhatsAppIvr() {
+      const mins = String(Math.floor(state.p2SecondsLeft / 60)).padStart(2, "0");
+      const secs = String(state.p2SecondsLeft % 60).padStart(2, "0");
+
+      const html = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Pane: Simulated WhatsApp Business Interactive Action Card -->
+          <div class="lg:col-span-6 rounded-2xl border border-slate-300 overflow-hidden shadow-sm" style="background-color: var(--nl-wa-bg);" data-testid="p2-whatsapp-simulator">
+            <!-- WhatsApp Top Bar -->
+            <div class="bg-[#075E54] text-white px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-emerald-200 text-emerald-950 font-extrabold flex items-center justify-center text-sm">NL</div>
+                <div>
+                  <div class="font-bold text-sm flex items-center gap-1">
+                    <span>NammaLocal Orders</span>
+                    <span class="text-emerald-300 text-xs">✓</span>
+                  </div>
+                  <div class="text-[11px] text-emerald-100">Official Business Alert Channel</div>
+                </div>
+              </div>
+              <button onclick="resetPage2Demo()" class="min-h-[36px] px-3 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">
+                ↻ Replay Alert
+              </button>
+            </div>
+
+            <!-- WhatsApp Chat Thread -->
+            <div class="p-4 sm:p-5 space-y-4">
+              <div class="max-w-md rounded-2xl rounded-tl-none bg-white p-4 shadow-2xs border border-slate-200/80 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-900 font-extrabold">🍲 NEW NEIGHBOR ORDER</span>
+                  <span class="font-mono font-bold text-slate-500">ORD-4821</span>
+                </div>
+                <div class="text-sm font-extrabold text-slate-900">
+                  Customer: Karthik S. (Tower 4, Prestige Shantiniketan)
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 text-xs text-slate-800 space-y-1 border border-slate-200/70">
+                  <div>• <strong>2 ×</strong> Full South Indian Meals (₹260)</div>
+                  <div>• <strong>1 ×</strong> Ellu Idli Podi 250g (₹120)</div>
+                  <div class="text-orange-800 font-semibold pt-1">Note: "Less spicy sambar please"</div>
+                </div>
+                <div class="flex items-center justify-between text-xs pt-1">
+                  <span class="text-slate-500">Pickup Slot: <strong>12:30 PM Today</strong></span>
+                  <span class="text-base font-extrabold text-emerald-700">Total: ₹380</span>
+                </div>
+
+                <!-- Interactive WhatsApp Quick-Reply Action Buttons -->
+                <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                  <button onclick="handleP2WhatsAppAction('accepted')" data-testid="btn-wa-accept" class="min-h-[44px] px-3 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-1.5 ${state.p2OrderStatus === 'accepted' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'}">
+                    <span>✅</span> [Accept Order]
+                  </button>
+                  <button onclick="handleP2WhatsAppAction('out_of_stock')" data-testid="btn-wa-oos" class="min-h-[44px] px-3 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-1.5 ${state.p2OrderStatus === 'out_of_stock' ? 'bg-red-600 text-white' : 'bg-red-50 hover:bg-red-100 text-red-800 border border-red-300'}">
+                    <span>⛔</span> [Out of Stock]
+                  </button>
+                </div>
+              </div>
+
+              ${state.p2OrderStatus !== "pending" ? `
+                <div class="ml-auto max-w-xs rounded-2xl rounded-tr-none p-3.5 shadow-2xs text-xs font-bold text-slate-900" style="background-color: var(--nl-wa-bubble);">
+                  ${state.p2OrderStatus === "accepted"
+                    ? "✓ Owner tapped [Accept Order]. Door address unlocked for Karthik S. & Web Console synced!"
+                    : "✕ Owner tapped [Out of Stock]. Item paused automatically & customer notified."}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+
+          <!-- Right Pane: 4-Minute Timer & Automated Regional IVR Phone Fallback Simulator -->
+          <div class="lg:col-span-6 space-y-5">
+            <!-- Escalation Timer Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4" data-testid="p2-ivr-fallback-card">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">Zero-Missed-Order Guardrail</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">4-Minute Automated IVR Call Fallback</h2>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-mono text-base font-extrabold">
+                  ${state.p2OrderStatus !== "pending" ? "SYNCED" : `${mins}:${secs}`}
+                </div>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-600">
+                If an order stays unaccepted on WhatsApp for 4 minutes (e.g., owner is busy cooking), the system places an automated regional voice call.
+              </p>
+
+              <div class="flex flex-wrap gap-2.5">
+                <button onclick="simulateImmediateIvrCall()" data-testid="btn-trigger-ivr" class="min-h-[44px] px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition">
+                  <span>📞</span> Fast-Forward & Trigger IVR Call Now
+                </button>
+              </div>
+            </div>
+
+            <!-- Simulated Incoming Regional Phone Call Screen -->
+            <div class="rounded-2xl bg-slate-900 text-white p-5 sm:p-6 border border-slate-800 space-y-4 ${state.p2IvrTriggered ? 'ring-2 ring-emerald-400' : 'opacity-85'}" data-testid="p2-phone-screen">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg">📲</span>
+                  <div>
+                    <div class="text-xs font-bold text-emerald-400">${state.p2IvrTriggered ? "INCOMING AUTOMATED IVR CALL" : "STANDBY IVR CALL PREVIEW"}</div>
+                    <div class="font-extrabold text-sm">NammaLocal Voice Alert (+91 80-4719-XXXX)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-slate-800 rounded-xl p-4 border border-slate-700 space-y-2 text-xs">
+                <div class="font-bold text-amber-300">🔊 Spoken Tamil / Kannada Prompt:</div>
+                <p class="text-slate-100 leading-relaxed">
+                  "வணக்கம் மீனாட்சி! Prestige Shantiniketan-லிருந்து ₹380 மதிப்புள்ள புதிய மதிய உணவு ஆர்டர் வந்துள்ளது. ஆர்டரை ஏற்க <strong>1-ஐ அழுத்தவும்</strong>. ஸ்டாக் இல்லை என்றால் <strong>2-ஐ அழுத்தவும்</strong>."
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="handleP2IvrKeypad(1)" data-testid="btn-ivr-press-1" class="min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2">
+                  <span>1️⃣</span> Press 1 to Accept
+                </button>
+                <button onclick="handleP2IvrKeypad(2)" data-testid="btn-ivr-press-2" class="min-h-[48px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm flex items-center justify-center gap-2">
+                  <span>2️⃣</span> Press 2 Out of Stock
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(2, "p2_title", "p2_friction", "p2_solution", html, {
+        component: "WhatsAppActionAndIvrFallback",
+        orderId: "ORD-4821",
+        status: state.p2OrderStatus,
+        ivrFallbackTriggered: state.p2IvrTriggered,
+        ivrDtmfDigit: state.p2IvrPressedDigit,
+        webhookSyncTarget: "PUT /api/orders/ORD-4821/status"
+      });
+    }
+
+    function handleP2WhatsAppAction(status) {
+      state.p2OrderStatus = status;
+      showToast(status === "accepted" ? "WhatsApp [Accept] synced to Order Console!" : "Item marked Out of Stock via WhatsApp!", "success");
+      render();
+    }
+    function simulateImmediateIvrCall() {
+      state.p2IvrTriggered = true;
+      state.p2SecondsLeft = 0;
+      showToast("4-minute threshold reached: Automated Tamil/Kannada IVR call triggered!", "info");
+      render();
+    }
+    function handleP2IvrKeypad(digit) {
+      state.p2IvrTriggered = true;
+      state.p2IvrPressedDigit = digit;
+      state.p2OrderStatus = digit === 1 ? "accepted" : "out_of_stock";
+      showToast(`IVR DTMF key [${digit}] recorded -> Order marked ${state.p2OrderStatus.toUpperCase()}!`, "success");
+      render();
+    }
+    function resetPage2Demo() {
+      state.p2OrderStatus = "pending";
+      state.p2SecondsLeft = 238;
+      state.p2IvrTriggered = false;
+      state.p2IvrPressedDigit = null;
+      render();
+    }
+
+    // =========================================================================
+    // 7. PAGE 3: MICRO-COMMUNITY TRUST & KITCHEN PROOF STOREFRONT
+    // =========================================================================
+    function renderPage3CommunityTrust() {
+      const html = `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-2xs space-y-6" data-testid="p3-trust-storefront">
+            <!-- Header + Dynamic FSSAI Badge -->
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-200">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                  <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-800 text-xs font-extrabold">🍲 Home Kitchen & Daily Tiffins</span>
+                  ${state.p3FssaiVerified
+                    ? `<span data-testid="badge-fssai-verified" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-extrabold">🛡️ FSSAI Reg. Verified (${escapeHTML(state.p3FssaiNumber)})</span>`
+                    : `<span data-testid="badge-micro-kitchen" class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">🏠 Home-Based Micro Kitchen</span>`
+                  }
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Meenakshi's Homestyle Tiffins & Podis</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">Tower 4, Prestige Shantiniketan, Whitefield, Bengaluru</p>
+              </div>
+
+              <!-- 1-Click ₹100/yr FSSAI Registration CTA -->
+              <div class="shrink-0">
+                <button onclick="openFssaiModal()" data-testid="btn-open-fssai-wizard" class="min-h-[44px] px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold text-xs transition">
+                  ${state.p3FssaiVerified ? "✓ FSSAI License Active (Edit)" : "🛡️ 1-Click ₹100/yr FSSAI Setup"}
+                </button>
+              </div>
+            </div>
+
+            <!-- Apartment-Specific Social Proof Banner (Replaces Generic Star Ratings) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-2xl bg-blue-50/70 border border-blue-200 p-4 space-y-2" data-testid="p3-apartment-endorsements">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">Verified Neighbor Social Proof</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white text-blue-800 text-xs font-extrabold border border-blue-200">Same Apartment</span>
+                </div>
+                <div class="text-base font-extrabold text-slate-900">
+                  🏘️ Ordered <span class="text-blue-700">${state.p3EndorsementCount} times</span> by residents in Prestige Shantiniketan
+                </div>
+                <p class="text-xs text-slate-700">
+                  Recommended by <strong>6 neighbors</strong> in Tower 2, Tower 4 & Tower 7 • 94% repeat order rate.
+                </p>
+                <button onclick="toggleNeighborEndorse()" data-testid="btn-endorse-neighbor" class="min-h-[38px] px-3.5 rounded-xl text-xs font-bold border transition ${state.p3UserEndorsed ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-800 border-blue-300 hover:bg-blue-100'}">
+                  ${state.p3UserEndorsed ? "✓ You Recommended This Kitchen" : "+ Vouch as a Neighbor"}
+                </button>
+              </div>
+
+              <!-- 10-Second Kitchen Walkthrough Video Preview Card -->
+              <div class="rounded-2xl bg-slate-900 text-white p-4 flex flex-col justify-between gap-3" data-testid="p3-kitchen-video-card">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Hygiene Transparency</span>
+                    <h3 class="text-base font-extrabold mt-0.5">10-Second Kitchen Walkthrough</h3>
+                    <p class="text-xs text-slate-300 mt-1">Inspect prep counter, RO water filter & packaging before ordering.</p>
+                  </div>
+                  <span class="text-2xl">🎥</span>
+                </div>
+                <button onclick="openVideoModal()" data-testid="btn-play-kitchen-video" class="w-full min-h-[42px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                  ▶ Watch 10s Kitchen Clip
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(3, "p3_title", "p3_friction", "p3_solution", html, {
+        component: "MicroCommunityTrustStorefront",
+        apartmentCommunity: "Prestige Shantiniketan",
+        verifiedApartmentOrderCount: state.p3EndorsementCount,
+        fssaiStatus: state.p3FssaiVerified ? "VERIFIED_14_DIGIT" : "MICRO_KITCHEN_UNREGISTERED",
+        fssaiNumber: state.p3FssaiVerified ? state.p3FssaiNumber : null,
+        kitchenWalkthroughClipUrl: "https://cdn.nammalocal.in/clips/biz-1-hygiene-10s.mp4"
+      });
+    }
+
+    function openVideoModal() { document.getElementById("video-modal").classList.remove("hidden"); }
+    function closeVideoModal() { document.getElementById("video-modal").classList.add("hidden"); }
+    function setVideoClip(idx, timeText, pct, caption) {
+      document.getElementById("video-timer-badge").textContent = timeText;
+      document.getElementById("video-progress-bar").style.width = pct + "%";
+      document.getElementById("video-caption").textContent = `"${caption}"`;
+    }
+    function openFssaiModal() { document.getElementById("fssai-modal").classList.remove("hidden"); }
+    function closeFssaiModal() { document.getElementById("fssai-modal").classList.add("hidden"); }
+    function activateFssaiBadge() {
+      const val = document.getElementById("fssai-input-field").value.trim();
+      if (!/^\d{14}$/.test(val)) {
+        showToast("Please enter a valid 14-digit FSSAI registration number.", "error");
+        return;
+      }
+      state.p3FssaiNumber = val;
+      state.p3FssaiVerified = true;
+      closeFssaiModal();
+      showToast("FSSAI Reg. Verified badge activated on storefront!", "success");
+      render();
+    }
+    function toggleNeighborEndorse() {
+      state.p3UserEndorsed = !state.p3UserEndorsed;
+      state.p3EndorsementCount += state.p3UserEndorsed ? 1 : -1;
+      render();
+    }
+
+    // =========================================================================
+    // 8. PAGE 4: SCHEDULED BATCHING & APARTMENT CLUSTER DROPS
+    // =========================================================================
+    function renderPage4BatchingCluster() {
+      const slots = [
+        { id: "morning_0730", label: "Morning Tiffin Batch", cutoff: "Order by 7:30 AM", delivery: "8:30 AM Gate Drop", boxes: 6 },
+        { id: "lunch_1030", label: "Homestyle Lunch Box", cutoff: "Order by 10:30 AM", delivery: "12:30 PM Gate Drop", boxes: 8 },
+        { id: "weekend_1700", label: "Weekend Snacks & Podis", cutoff: "Order by Sat 5:00 PM", delivery: "Sun 10:00 AM Pickup", boxes: 5 }
+      ];
+
+      const html = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Scheduled Cutoff Slots & <1 km Self-Pickup Door Unlock -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5" data-testid="p4-cutoff-selector">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Batch Economics (Zero Courier Burn)</span>
+              <h2 class="text-lg font-extrabold text-slate-900">1. Select Scheduled Batch Cutoff Window</h2>
+            </div>
+
+            <div class="space-y-2.5">
+              ${slots.map(sl => `
+                <button onclick="setP4Slot('${sl.id}')" class="w-full p-4 rounded-xl border text-left flex items-center justify-between gap-3 transition ${state.p4SelectedSlot === sl.id ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-600/15' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+                  <div>
+                    <div class="font-extrabold text-sm text-slate-900">${escapeHTML(sl.label)}</div>
+                    <div class="text-xs text-slate-600 mt-0.5">⏰ Cutoff: <strong>${escapeHTML(sl.cutoff)}</strong> • ${escapeHTML(sl.delivery)}</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-extrabold text-slate-800 shrink-0">
+                    ${sl.boxes} orders
+                  </span>
+                </button>
+              `).join("")}
+            </div>
+
+            <!-- <1 km Self-Pickup with Post-Acceptance Door Number Unlock -->
+            <div class="pt-4 border-t border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-900">2. &lt;1 km Self-Pickup Privacy Guardrail</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-bold">₹0 Delivery Fee</span>
+              </div>
+
+              <div class="p-4 rounded-xl border ${state.p4OrderAccepted ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-200'}">
+                <div class="text-xs font-extrabold ${state.p4OrderAccepted ? 'text-emerald-900' : 'text-amber-900'}">
+                  ${state.p4OrderAccepted ? "🔓 Exact Flat/Door Number Unlocked:" : "🔒 Exact Door Number Masked Until Accepted:"}
+                </div>
+                <div class="text-sm font-bold text-slate-900 mt-1">
+                  ${state.p4OrderAccepted
+                    ? "Tower 4, Flat 204, Prestige Shantiniketan (350m away)"
+                    : "Prestige Shantiniketan, ITPL Main Road (350m away)"}
+                </div>
+              </div>
+
+              <button onclick="toggleP4OrderAccepted()" data-testid="btn-toggle-p4-accept" class="w-full min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm">
+                ${state.p4OrderAccepted ? "Reset to Pre-Acceptance View" : "Simulate Owner Accepting Order -> Unlock Door No."}
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Apartment Gate Cluster Drop Batching View -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5" data-testid="p4-cluster-drop-card">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">₹12 / Box Shared Runner Economics</span>
+                <h2 class="text-lg font-extrabold text-slate-900">Apartment Gate Cluster Drop (8 Boxes)</h2>
+                <p class="text-xs text-slate-600 mt-0.5">Groups 8 neighborhood tiffins into 1 local runner trip to Prestige Shantiniketan Main Gate.</p>
+              </div>
+              <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold shrink-0">
+                Saved ₹384 in Fees
+              </span>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl border border-slate-200 divide-y divide-slate-200 text-xs">
+              ${[
+                { flat: "Tower 1, 402", cust: "Anitha K.", items: "2 × Veg Meals" },
+                { flat: "Tower 2, 1101", cust: "Suresh R.", items: "1 × Millet Lunch" },
+                { flat: "Tower 4, 802", cust: "Karthik S.", items: "2 × Veg Meals" },
+                { flat: "Tower 7, 305", cust: "Priya M.", items: "3 × Chapati Combos" }
+              ].map(row => `
+                <div class="px-4 py-2.5 flex items-center justify-between">
+                  <div>
+                    <span class="font-extrabold text-slate-900">${escapeHTML(row.flat)}</span>
+                    <span class="text-slate-500"> • ${escapeHTML(row.cust)}</span>
+                  </div>
+                  <span class="font-bold text-slate-700">${escapeHTML(row.items)}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            <button onclick="dispatchClusterRunner()" data-testid="btn-dispatch-cluster" class="w-full min-h-[48px] px-4 rounded-xl font-extrabold text-sm transition ${state.p4RunnerDispatched ? 'bg-emerald-600 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'}">
+              ${state.p4RunnerDispatched ? "✓ 8-Box Cluster Dispatched to Gate Security (₹12/box)" : "🛵 Dispatch Single Runner for All 8 Boxes (12:15 PM)"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(4, "p4_title", "p4_friction", "p4_solution", html, {
+        component: "ScheduledBatchingAndClusterDrops",
+        activeCutoffSlot: state.p4SelectedSlot,
+        doorAddressUnlocked: state.p4OrderAccepted,
+        clusterDropManifest: {
+          destinationGate: "Prestige Shantiniketan Gate 1",
+          bundledBoxCount: 8,
+          effectiveDeliveryCostPerBoxINR: 12,
+          dispatched: state.p4RunnerDispatched
+        }
+      });
+    }
+
+    function setP4Slot(id) { state.p4SelectedSlot = id; render(); }
+    function toggleP4OrderAccepted() { state.p4OrderAccepted = !state.p4OrderAccepted; render(); }
+    function dispatchClusterRunner() {
+      state.p4RunnerDispatched = true;
+      showToast("Dispatched 8-box cluster trip at ₹12/box delivery cost!", "success");
+      render();
+    }
+
+    // =========================================================================
+    // 9. PAGE 5: TODAY'S BATCH PREP SHEET, TIFFIN LEDGER & DYNAMIC UPI
+    // =========================================================================
+    function renderPage5PrepLedgerUpi() {
+      const prepTotals = [
+        { item: "Chapati + Dal Tadka Sets", count: 14, unit: "sets", readyBy: "12:00 PM" },
+        { item: "Tempered Curd Rice Boxes", count: 6, unit: "boxes", readyBy: "12:00 PM" },
+        { item: "Andhra Mango Avakaya (250g)", count: 3, unit: "jars", readyBy: "12:15 PM" }
+      ];
+
+      const upiDeepLink = `upi://pay?pa=meenakshi.tiffins@okicici&pn=Meenakshi%20Tiffins&am=${state.p5UpiAmount}&cu=INR&tn=${encodeURIComponent(state.p5UpiOrderId)}`;
+
+      const html = `
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <!-- Column 1: Today's Kitchen Batch Prep Aggregator (4 cols) -->
+          <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-4" data-testid="p5-batch-prep-sheet">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">Kitchen Production View</span>
+                <h2 class="text-base font-extrabold text-slate-900">Today's Batch Prep Sheet</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">12:00 PM Slot</span>
+            </div>
+
+            <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+              ${prepTotals.map(p => `
+                <div class="p-3.5 flex items-center justify-between gap-2 bg-slate-50/50">
+                  <div>
+                    <div class="font-bold text-sm text-slate-900">${escapeHTML(p.item)}</div>
+                    <div class="text-[11px] text-slate-500">Ready by ${escapeHTML(p.readyBy)}</div>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xl font-extrabold text-blue-600">${p.count}</span>
+                    <span class="text-xs font-bold text-slate-600 block">${escapeHTML(p.unit)}</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <button onclick="copyTextSafe('TODAY PREP (12 PM): 14 Chapati Sets, 6 Curd Rice, 3 Mango Pickles', 'Kitchen prep summary copied!')" class="w-full min-h-[42px] px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-800">
+              📋 Copy Kitchen Prep Summary
+            </button>
+          </div>
+
+          <!-- Column 2: Monthly Tiffin Subscription Ledger (5 cols) -->
+          <div class="xl:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4" data-testid="p5-tiffin-ledger">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Retention Lock-In</span>
+                <h2 class="text-base font-extrabold text-slate-900">Monthly Tiffin Subscription Ledger</h2>
+              </div>
+              <span class="text-xs font-bold text-slate-500">${state.p5Subscribers.length} Subscribers</span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${state.p5Subscribers.map(sub => `
+                <div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold text-sm text-slate-900">${escapeHTML(sub.name)} <span class="text-xs font-normal text-slate-500">(${escapeHTML(sub.flat)})</span></div>
+                    <div class="text-xs text-slate-600">${escapeHTML(sub.plan)} • <strong class="${sub.remaining <= 4 ? 'text-red-600' : 'text-emerald-700'}">${sub.remaining} meals left</strong></div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="deductSubscriberMeal('${sub.id}')" class="min-h-[36px] px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                      -1 Delivered
+                    </button>
+                    <button onclick="toggleSubscriberSkip('${sub.id}')" class="min-h-[36px] px-2.5 rounded-lg border text-xs font-bold ${sub.status === 'skipped_today' ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+                      ${sub.status === "skipped_today" ? "Skipped Today" : "Skip Today"}
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Column 3: Dynamic Order-ID-Tagged UPI Deep Link (3 cols) -->
+          <div class="xl:col-span-3 bg-white rounded-2xl border border-slate-200 p-5 space-y-4" data-testid="p5-dynamic-upi">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Zero Screenshot Hunting</span>
+              <h2 class="text-base font-extrabold text-slate-900">Order-Tagged UPI Link</h2>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Order Tag:</span>
+                <span class="font-mono font-extrabold text-slate-900">${escapeHTML(state.p5UpiOrderId)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Exact Amount:</span>
+                <span class="font-extrabold text-blue-700">${formatINR(state.p5UpiAmount)}</span>
+              </div>
+              <div class="pt-1 border-t border-slate-200 font-mono text-[11px] text-slate-600 break-all">
+                ${escapeHTML(upiDeepLink)}
+              </div>
+            </div>
+
+            <button onclick="copyTextSafe('${escapeHTML(upiDeepLink)}', 'Order-tagged upi://pay link copied!')" class="w-full min-h-[42px] px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">
+              📋 Copy Order-Tagged UPI Link
+            </button>
+
+            <button onclick="toggleUpiReconciled()" data-testid="btn-reconcile-upi" class="w-full min-h-[42px] px-3 rounded-xl border font-bold text-xs transition ${state.p5UpiPaidReconciled ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-900 border-emerald-300'}">
+              ${state.p5UpiPaidReconciled ? "✓ Reconciled via Ref #ORD-4821" : "Simulate Auto-Reconcile Payment"}
+            </button>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(5, "p5_title", "p5_friction", "p5_solution", html, {
+        component: "BatchPrepSheetLedgerAndUpi",
+        aggregatedPrepSheet: prepTotals,
+        subscriptionLedger: state.p5Subscribers,
+        dynamicUpiPayload: {
+          orderId: state.p5UpiOrderId,
+          amountINR: state.p5UpiAmount,
+          deepLink: upiDeepLink,
+          autoReconciled: state.p5UpiPaidReconciled
+        }
+      });
+    }
+
+    function deductSubscriberMeal(id) {
+      const s = state.p5Subscribers.find(x => x.id === id);
+      if (s && s.remaining > 0) {
+        s.remaining -= 1;
+        showToast(`Logged 1 meal for ${s.name}. ${s.remaining} credits left.`, "success");
+        render();
+      }
+    }
+    function toggleSubscriberSkip(id) {
+      const s = state.p5Subscribers.find(x => x.id === id);
+      if (s) {
+        s.status = s.status === "skipped_today" ? "active" : "skipped_today";
+        render();
+      }
+    }
+    function toggleUpiReconciled() {
+      state.p5UpiPaidReconciled = !state.p5UpiPaidReconciled;
+      showToast("Payment auto-matched using transaction note ORD-4821!", "success");
+      render();
+    }
+
+    // =========================================================================
+    // 10. PAGE 6: PIN-CODE & APARTMENT-CLUSTER LIQUIDITY SEEDING
+    // =========================================================================
+    function renderPage6LiquidityGate() {
+      const totalSellers = Object.values(state.p6Sellers).reduce((a, b) => a + b, 0);
+      const targetThreshold = 15;
+      const pct = Math.min(100, Math.round((totalSellers / targetThreshold) * 100));
+      const isClusterUnlocked = totalSellers >= targetThreshold;
+
+      const verticals = [
+        { key: "kitchen", icon: "🍲", label: "Home Kitchens & Tiffins", minReq: 5 },
+        { key: "pantry", icon: "🫙", label: "Homemade Pantry & Pickles", minReq: 4 },
+        { key: "tailoring", icon: "🪡", label: "Tailoring & Blouse Alterations", minReq: 3 },
+        { key: "tutors", icon: "📚", label: "Home Tutors & Skill Classes", minReq: 3 }
+      ];
+
+      const html = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Pane: 2 km Micro-Cluster Density Meter -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5" data-testid="p6-density-meter">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Pin-Code 560048 • 2 km Residential Pocket</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Prestige Shantiniketan & Hoodi Micro-Cluster</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isClusterUnlocked ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-amber-50 text-amber-800 border border-amber-300'}">
+                ${isClusterUnlocked ? "🟢 DENSITY MET • EXPANSION UNLOCKED" : "🟠 SEEDING IN PROGRESS"}
+              </span>
+            </div>
+
+            <!-- Overall Progress Bar -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span class="text-slate-700">Verified Active Home Sellers in 2 km Radius</span>
+                <span class="text-base text-slate-900">${totalSellers} / ${targetThreshold} Sellers (${pct}%)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full transition-all duration-300 ${isClusterUnlocked ? 'bg-emerald-600' : 'bg-blue-600'}" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Vertical Density Sliders / Steppers -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${verticals.map(v => {
+                const count = state.p6Sellers[v.key];
+                return `
+                  <div class="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-xs sm:text-sm text-slate-900">${v.icon} ${escapeHTML(v.label)}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">Target: ${v.minReq}+ sellers</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="adjustClusterSeller('${v.key}', -1)" class="min-w-[34px] min-h-[34px] rounded-lg border border-slate-300 font-extrabold hover:bg-slate-100">−</button>
+                      <span class="w-6 text-center font-extrabold text-sm text-slate-900">${count}</span>
+                      <button onclick="adjustClusterSeller('${v.key}', 1)" class="min-w-[34px] min-h-[34px] rounded-lg bg-slate-900 text-white font-extrabold hover:bg-slate-800">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Right Pane: Adjacent Neighborhood Expansion Gatekeeper -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4" data-testid="p6-expansion-gate">
+            <h3 class="text-base font-extrabold text-slate-900">Neighborhood Expansion Gatekeeper</h3>
+            <p class="text-xs text-slate-600">
+              Prevents empty-search cold starts by keeping adjacent localities locked until the primary apartment cluster hits 15 verified sellers.
+            </p>
+
+            <div class="space-y-2.5">
+              <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-xs sm:text-sm text-emerald-950">1. Prestige Shantiniketan (560048)</div>
+                  <div class="text-[11px] text-emerald-800">${totalSellers} active sellers • Primary Seed Pocket</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">LIVE</span>
+              </div>
+
+              <div class="p-3.5 rounded-xl border flex items-center justify-between ${isClusterUnlocked ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200 opacity-75'}">
+                <div>
+                  <div class="font-extrabold text-xs sm:text-sm text-slate-900">2. Brookefield & Kundalahalli (560037)</div>
+                  <div class="text-[11px] text-slate-600">Unlocks at 15 sellers in Primary Pocket</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${isClusterUnlocked ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}">
+                  ${isClusterUnlocked ? "UNLOCKED" : "🔒 LOCKED"}
+                </span>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 opacity-65 flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-xs sm:text-sm text-slate-900">3. Marathahalli Outer Ring (560037)</div>
+                  <div class="text-[11px] text-slate-600">Phase 3 Expansion</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-extrabold">🔒 LOCKED</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return renderPageShell(6, "p6_title", "p6_friction", "p6_solution", html, {
+        component: "PinCodeLiquiditySeedingGate",
+        seedPinCode: "560048",
+        radiusKm: 2.0,
+        activeSellersByVertical: state.p6Sellers,
+        totalActiveSellers: totalSellers,
+        minimumThresholdToExpand: targetThreshold,
+        adjacentLocalityUnlocked: isClusterUnlocked
+      });
+    }
+
+    function adjustClusterSeller(key, delta) {
+      const next = (state.p6Sellers[key] || 0) + delta;
+      if (next < 0) return;
+      state.p6Sellers[key] = next;
+      render();
+    }
+
+    // =========================================================================
+    // 11. MASTER RENDER LOOP
+    // =========================================================================
+    function syncHeaderChrome() {
+      document.getElementById("lang-select").value = state.lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (k) el.textContent = t(k);
+      });
+
+      for (let i = 1; i <= 6; i++) {
+        const btn = document.getElementById(`nav-tab-${i}`);
+        if (!btn) continue;
+        if (state.activePage === i) {
+          btn.className = "min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 border bg-blue-600 text-white border-blue-600 shadow-2xs transition";
+        } else {
+          btn.className = "min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 border bg-white text-slate-700 border-slate-200 hover:bg-slate-50 transition";
+        }
+      }
+    }
+
+    function render() {
+      syncHeaderChrome();
+      const ws = document.getElementById("app-workspace");
+      if (!ws) return;
+
+      switch (state.activePage) {
+        case 1: ws.innerHTML = renderPage1VoiceSnap(); break;
+        case 2: ws.innerHTML = renderPage2WhatsAppIvr(); break;
+        case 3: ws.innerHTML = renderPage3CommunityTrust(); break;
+        case 4: ws.innerHTML = renderPage4BatchingCluster(); break;
+        case 5: ws.innerHTML = renderPage5PrepLedgerUpi(); break;
+        case 6: ws.innerHTML = renderPage6LiquidityGate(); break;
+        default: ws.innerHTML = renderPage1VoiceSnap();
+      }
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>

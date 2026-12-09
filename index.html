@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaLocal — Hyperlocal South India Home Business Marketplace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Telugu', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sqbg: '#F6F7F9',
+            sqink: '#111827',
+            sqslate: '#4B5563',
+            sqborder: '#E2E5EC',
+            sqblue: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              600: '#006AFF',
+              700: '#0055CC',
+            },
+            saffron: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              600: '#D95D24',
+              700: '#B84A18',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F6F7F9;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* FSSAI / Indian Standard Veg, Non-Veg, Egg Marks */
+    .diet-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .diet-badge.veg { border: 1.5px solid #059669; }
+    .diet-badge.veg::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #059669; }
+    .diet-badge.nonveg { border: 1.5px solid #9A3412; }
+    .diet-badge.nonveg::after {
+      content: ''; width: 0; height: 0;
+      border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 8px solid #9A3412;
+    }
+    .diet-badge.egg { border: 1.5px solid #D97706; }
+    .diet-badge.egg::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #D97706; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+  <div id="toast-root" class="fixed bottom-5 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="app-root" class="min-h-screen flex flex-col"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

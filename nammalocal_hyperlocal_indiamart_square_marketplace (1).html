@@ -1,0 +1,3286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaLocal — South India Hyperlocal Home Business Marketplace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Telugu', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sqbg: '#F6F7F9',
+            sqink: '#111827',
+            sqslate: '#4B5563',
+            sqborder: '#E2E5EC',
+            sqblue: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              600: '#006AFF',
+              700: '#0055CC',
+            },
+            saffron: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              600: '#D95D24',
+              700: '#B84A18',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F6F7F9;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* FSSAI / Indian Standard Veg, Non-Veg, Egg Marks */
+    .diet-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .diet-badge.veg { border: 1.5px solid #059669; }
+    .diet-badge.veg::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #059669; }
+    .diet-badge.nonveg { border: 1.5px solid #9A3412; }
+    .diet-badge.nonveg::after {
+      content: ''; width: 0; height: 0;
+      border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 8px solid #9A3412;
+    }
+    .diet-badge.egg { border: 1.5px solid #D97706; }
+    .diet-badge.egg::after { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: #D97706; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Toast Stack -->
+  <div id="toast-root" class="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Slide-Over Square Checkout Drawer -->
+  <div id="checkout-drawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-end">
+    <div id="checkout-drawer-panel" class="bg-white w-full max-w-lg h-full flex flex-col shadow-2xl border-l border-sqborder overflow-hidden"></div>
+  </div>
+
+  <!-- Bulk / Custom Quote Modal (IndiaMART Style) -->
+  <div id="quote-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="quote-modal-panel" class="bg-white w-full max-w-md rounded-2xl border border-sqborder shadow-2xl p-6"></div>
+  </div>
+
+  <!-- Add New Item Modal (Owner Console) -->
+  <div id="add-item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="add-item-modal-panel" class="bg-white w-full max-w-md rounded-2xl border border-sqborder shadow-2xl p-6"></div>
+  </div>
+
+  <!-- WhatsApp Message Preview Modal -->
+  <div id="wa-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-sqborder shadow-2xl p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2 font-bold text-base text-emerald-700">
+          <span>💬</span>
+          <span data-i18n="wa_ready_title">WhatsApp Message Ready</span>
+        </div>
+        <button onclick="closeWaModal()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-sqbg text-sqslate font-bold">✕</button>
+      </div>
+      <p class="text-xs text-sqslate mb-3" data-i18n="wa_ready_hint">Copy or launch WhatsApp directly to message your neighbor:</p>
+      <div id="wa-modal-text" class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-sqink whitespace-pre-line font-medium mb-4"></div>
+      <div class="flex gap-2.5">
+        <button onclick="copyWaModalText()" class="flex-1 min-h-[44px] px-4 rounded-xl border border-sqborder font-semibold text-sm text-sqink hover:bg-sqbg transition">
+          📋 <span data-i18n="copy_msg">Copy Text</span>
+        </button>
+        <a id="wa-modal-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+          <span>↗</span> <span data-i18n="open_wa">Open WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSISTENT TOP UTILITY BAR (IndiaMART Search + Square Action Bar) -->
+  <header class="sticky top-0 z-40 bg-white border-b border-sqborder">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- 1. Brand Logo -->
+        <button onclick="navigate('front')" class="flex items-center gap-2.5 text-left min-h-[44px] shrink-0 group">
+          <div class="w-9 h-9 rounded-xl bg-sqink text-white flex items-center justify-center font-extrabold text-lg group-hover:bg-sqblue-600 transition">
+            N
+          </div>
+          <div>
+            <div class="font-extrabold text-lg tracking-tight text-sqink leading-none">
+              Namma<span class="text-sqblue-600">Local</span>
+            </div>
+            <div class="text-[11px] text-sqslate font-medium mt-0.5" data-i18n="brand_sub">
+              Neighborhood Home Businesses
+            </div>
+          </div>
+        </button>
+
+        <!-- 2. IndiaMART-Style Integrated Location + Search Bar -->
+        <div class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 max-w-3xl">
+          <div class="flex flex-col sm:flex-row items-stretch bg-white border border-sqborder focus-within:border-sqblue-600 focus-within:ring-2 focus-within:ring-sqblue-600/15 rounded-xl overflow-hidden shadow-2xs">
+            <!-- City Dropdown -->
+            <div class="flex items-center bg-sqbg/70 sm:border-r border-b sm:border-b-0 border-sqborder px-2.5 min-h-[42px]">
+              <span class="text-xs mr-1.5 text-saffron-600">📍</span>
+              <select id="top-city-select" onchange="onTopCityChange(this.value)" aria-label="Select City" class="bg-transparent text-xs sm:text-sm font-semibold text-sqink focus:outline-none cursor-pointer pr-1">
+                <option value="" data-i18n="all_cities">All Cities</option>
+              </select>
+            </div>
+            <!-- Area / Locality Dropdown -->
+            <div class="flex items-center bg-sqbg/40 sm:border-r border-b sm:border-b-0 border-sqborder px-2.5 min-h-[42px]">
+              <select id="top-area-select" onchange="onTopAreaChange(this.value)" aria-label="Select Locality" class="bg-transparent text-xs sm:text-sm font-medium text-sqink focus:outline-none cursor-pointer pr-1">
+                <option value="" data-i18n="all_areas">All Localities</option>
+              </select>
+            </div>
+            <!-- Wide Search Input -->
+            <div class="flex-1 flex items-center px-3 min-h-[42px]">
+              <input
+                type="text"
+                id="top-search-input"
+                oninput="onTopSearchInput(this.value)"
+                onkeydown="if(event.key==='Enter') executeTopSearch()"
+                data-i18n-placeholder="search_ph"
+                placeholder="Search tiffins, podis, blouse stitching, tutors, or street..."
+                class="w-full text-xs sm:text-sm text-sqink placeholder:text-slate-400 focus:outline-none"
+              />
+            </div>
+            <!-- Square Blue Search Button -->
+            <button onclick="executeTopSearch()" class="min-h-[42px] px-5 bg-sqblue-600 hover:bg-sqblue-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shrink-0">
+              <span>🔍</span>
+              <span data-i18n="btn_search">Search</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 5-Language Switcher & Action Buttons -->
+        <div class="order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- 5-Language Selector -->
+          <div class="flex items-center bg-sqbg border border-sqborder rounded-xl px-2 min-h-[42px]">
+            <span class="text-xs mr-1" aria-hidden="true">🌐</span>
+            <select id="lang-switcher" onchange="setLanguage(this.value)" aria-label="Language" class="bg-transparent text-xs sm:text-sm font-bold text-sqink focus:outline-none cursor-pointer">
+              <option value="en">EN • English</option>
+              <option value="ta">TA • தமிழ்</option>
+              <option value="kn">KN • ಕನ್ನಡ</option>
+              <option value="ml">ML • മലയാളം</option>
+              <option value="te">TE • తెలుగు</option>
+            </select>
+          </div>
+
+          <!-- Track Order -->
+          <button onclick="navigate('tracker')" id="btn-nav-tracker" class="min-h-[42px] px-3 rounded-xl border border-sqborder hover:bg-sqbg text-xs sm:text-sm font-semibold text-sqink flex items-center gap-1.5 transition">
+            <span>🛵</span>
+            <span class="hidden sm:inline" data-i18n="nav_track">Track Order</span>
+          </button>
+
+          <!-- Cart Drawer Button -->
+          <button onclick="openCheckoutDrawer()" class="min-h-[42px] px-3 rounded-xl border border-sqborder hover:bg-sqbg text-xs sm:text-sm font-semibold text-sqink flex items-center gap-1.5 transition">
+            <span>🧺</span>
+            <span class="hidden md:inline" data-i18n="nav_cart">Cart</span>
+            <span id="header-cart-count" class="px-1.5 py-0.5 rounded-full bg-sqblue-600 text-white text-[11px] font-bold">0</span>
+          </button>
+
+          <!-- Dark Square-Style Owner Console / Sell Free Button -->
+          <button onclick="navigate('owner')" id="btn-nav-owner" class="min-h-[42px] px-3.5 rounded-xl bg-sqink hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <span>🏪</span>
+            <span data-i18n="nav_owner">Owner Console / Sell Free</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="app-main" class="flex-1 w-full"></main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-sqborder py-6 px-4 text-xs text-sqslate mt-12">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="font-semibold text-sqink">
+        NammaLocal — Hyperlocal B2C & Neighborhood Supplier Directory for South India
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="resetDemoState()" class="text-sqblue-600 hover:underline font-semibold">Reset Demo Data</button>
+        <span>•</span>
+        <span>0% Middleman Commission • FSSAI & Privacy Guardrails Active</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 5-LANGUAGE LOCALIZATION DICTIONARY (EN, TA, KN, ML, TE)
+    // =========================================================================
+    const I18N = {
+      en: {
+        brand_sub: "Neighborhood Home Businesses",
+        all_cities: "All Cities",
+        all_areas: "All Localities",
+        search_ph: "Search tiffins, podis, blouse stitching, tutors, or street...",
+        btn_search: "Search",
+        nav_track: "Track Order",
+        nav_cart: "Cart",
+        nav_owner: "Owner Console / Sell Free",
+        dir_title: "Browse Categories",
+        hero_badge: "Hyperlocal Marketplace • 0% Commission",
+        hero_title: "Direct from trusted home kitchens, tailors & tutors on your street",
+        hero_sub: "Compare neighborhood home businesses, order daily essentials, or request bulk quotes directly from verified neighbors.",
+        chip_all: "All",
+        chip_open: "Open Now",
+        chip_veg: "Pure Veg",
+        chip_fssai: "FSSAI Verified",
+        chip_sameday: "Same-Day Ready",
+        rfq_title: "Get Quotes from Nearby Home Businesses",
+        rfq_sub: "Need bulk tiffins, festival sweets, or urgent tailoring? Post once and get direct replies.",
+        rfq_cat: "Category",
+        rfq_need: "What do you need?",
+        rfq_need_ph: "e.g. 20 lunch boxes for Sunday or Urgent silk blouse stitching",
+        rfq_area: "Your Locality / Area",
+        rfq_phone: "10-Digit Mobile Number",
+        rfq_submit: "Get Free Quotes",
+        tab_skus: "Products & Services (SKU Feed)",
+        tab_stores: "Verified Home Stores",
+        btn_add_cart: "+ Add to Cart",
+        btn_ask_quote: "Ask Bulk/Custom Quote",
+        btn_open_store: "Open Storefront →",
+        sold_out: "Sold Out Today",
+        fssai_verified: "FSSAI Reg. Verified",
+        micro_kitchen: "Home-Based Micro Kitchen",
+        verified_neighbor: "Verified Neighbor",
+        open_now: "Open Now",
+        closed_now: "Closed",
+        starts_at: "Starts at",
+        back_front: "← Back to Marketplace",
+        checkout_title: "Your Neighborhood Basket",
+        delivery: "Doorstep Delivery",
+        pickup: "Self Pickup",
+        cust_name: "Your Full Name",
+        cust_name_hint: "Helps the business owner identify your order.",
+        cust_phone: "10-Digit Mobile Number (+91)",
+        cust_phone_hint: "Required for live order status and WhatsApp updates.",
+        cust_addr: "Flat / House No. & Street",
+        cust_addr_hint: "Enter complete doorstep address or street landmark.",
+        place_order: "Place Order",
+        track_title: "Live 5-Step Order Tracker",
+        track_sub: "Enter your Order ID (e.g. ORD-4821) and registered mobile number to check live progress.",
+        step_1: "Order Placed",
+        step_2: "Accepted by Owner",
+        step_3: "Preparing / In Progress",
+        step_4: "Ready / Out for Delivery",
+        step_5: "Completed",
+        cancel_order: "Cancel Order",
+        cancel_locked: "Preparation has started. Please contact the owner directly via WhatsApp or phone for changes.",
+        owner_login_title: "Square-Simple Owner Console",
+        demo_owner_btn: "⚡ Try Demo Owner Console (Instant Access)",
+        new_biz_btn: "+ Register New Home Business (3-Step Wizard)",
+        wa_ready_title: "WhatsApp Message Ready",
+        wa_ready_hint: "Copy or launch WhatsApp directly to message your neighbor:",
+        copy_msg: "Copy Text",
+        open_wa: "Open WhatsApp",
+        v_kitchen: "Home Kitchen & Tiffins",
+        v_pantry: "Homemade Pantry & Pickles",
+        v_tailoring: "Tailoring & Handloom",
+        v_tutors: "Home Tutors & Classes",
+        v_salon: "Home Salon & Mehendi",
+        v_repairs: "Neighborhood Services"
+      },
+      ta: {
+        brand_sub: "உங்கள் தெருவின் வீட்டுத் தொழில்கள்",
+        all_cities: "அனைத்து நகரங்கள்",
+        all_areas: "அனைத்து பகுதிகள்",
+        search_ph: "டிபன், பொடிகள், பிளவுஸ் தையல், டியூஷன் அல்லது தெரு பெயரைத் தேடுங்கள்...",
+        btn_search: "தேடு",
+        nav_track: "ஆர்டர் நிலை",
+        nav_cart: "கூடை",
+        nav_owner: "உரிமையாளர் பக்கம் / இலவச பதிவு",
+        dir_title: "பிரிவுகள் (Categories)",
+        hero_badge: "நேரடி அண்டை வீட்டு சந்தை • 0% கமிஷன்",
+        hero_title: "உங்கள் தெருவிலேயே நம்பகமான வீட்டு சமையல், தையல் & டியூஷன் சேவைகள்",
+        hero_sub: "அருகிலுள்ள வீட்டுத் தொழில்களை ஒப்பிட்டு ஆர்டர் செய்யுங்கள் அல்லது மொத்த ஆர்டர்களுக்கு விலை கேளுங்கள்.",
+        chip_all: "அனைத்தும்",
+        chip_open: "இப்போது திறந்துள்ளது",
+        chip_veg: "சைவம் மட்டும்",
+        chip_fssai: "FSSAI சான்று",
+        chip_sameday: "இன்றே தயார்",
+        rfq_title: "அருகிலுள்ள வீட்டுத் தொழில்களிடம் விலை கேளுங்கள்",
+        rfq_sub: "விசேஷ உணவு அல்லது அவசர தையல் தேவையா? ஒருமுறை பதிவிட்டால் நேரடியாக பதில் கிடைக்கும்.",
+        rfq_cat: "பிரிவு",
+        rfq_need: "உங்களுக்கு என்ன தேவை?",
+        rfq_need_ph: "எ.கா. ஞாயிறு மதியம் 20 சாப்பாடு அல்லது அவசர பிளவுஸ் தையல்",
+        rfq_area: "உங்கள் பகுதி (Area)",
+        rfq_phone: "10 இலக்க மொபைல் எண்",
+        rfq_submit: "இலவசமாக விலை கேளுங்கள்",
+        tab_skus: "பொருட்கள் & சேவைகள் (SKU)",
+        tab_stores: "சரிபார்க்கப்பட்ட வீட்டு கடைகள்",
+        btn_add_cart: "+ கூடையில் சேர்",
+        btn_ask_quote: "மொத்த / தனிப்பயன் விலை கேள்",
+        btn_open_store: "கடையைத் திற →",
+        sold_out: "இன்று முடிந்துவிட்டது",
+        fssai_verified: "FSSAI பதிவு பெற்றது",
+        micro_kitchen: "வீட்டுச் சமையலறை",
+        verified_neighbor: "சரிபார்க்கப்பட்ட அண்டை வீட்டார்",
+        open_now: "திறந்துள்ளது",
+        closed_now: "மூடப்பட்டுள்ளது",
+        starts_at: "ஆரம்ப விலை",
+        back_front: "← முகப்பு பக்கத்திற்குத் திரும்புக",
+        checkout_title: "உங்கள் ஆர்டர் கூடை",
+        delivery: "வீட்டிற்கு டெலிவரி",
+        pickup: "நேரில் வந்து எடுத்தல்",
+        cust_name: "உங்கள் முழு பெயர்",
+        cust_name_hint: "உரிமையாளர் உங்கள் ஆர்டரை அடையாளம் காண உதவும்.",
+        cust_phone: "10 இலக்க மொபைல் எண் (+91)",
+        cust_phone_hint: "ஆர்டர் நிலை மற்றும் வாட்ஸ்அப் தகவல்களுக்கு.",
+        cust_addr: "வீட்டு எண் & தெரு பெயர்",
+        cust_addr_hint: "டெலிவரி செய்வதற்கு முழு முகவரியை உள்ளிடவும்.",
+        place_order: "ஆர்டரை உறுதி செய்",
+        track_title: "நேரடி 5-படி ஆர்டர் கண்காணிப்பு",
+        track_sub: "உங்கள் ஆர்டர் எண்ணை (எ.கா. ORD-4821) உள்ளிட்டு நிலையை அறியுங்கள்.",
+        step_1: "ஆர்டர் செய்யப்பட்டது",
+        step_2: "உரிமையாளர் ஏற்றுக்கொண்டார்",
+        step_3: "தயாராகிக் கொண்டிருக்கிறது",
+        step_4: "டெலிவரி / எடுக்கத் தயார்",
+        step_5: "முடிந்தது",
+        cancel_order: "ஆர்டரை ரத்து செய்",
+        cancel_locked: "தயாரிப்பு தொடங்கிவிட்டது. மாற்றங்களுக்கு உரிமையாளரை வாட்ஸ்அப்பில் தொடர்பு கொள்ளவும்.",
+        owner_login_title: "உரிமையாளர் கன்சோல்",
+        demo_owner_btn: "⚡ டெமோ உரிமையாளர் கணக்கைத் திறக்கவும்",
+        new_biz_btn: "+ புதிய வீட்டுத் தொழிலைப் பதிவு செய்க (3 படிகள்)",
+        wa_ready_title: "வாட்ஸ்அப் செய்தி தயார்",
+        wa_ready_hint: "இந்தத் தகவலை நகலெடுக்கவும் அல்லது வாட்ஸ்அப்பில் அனுப்பவும்:",
+        copy_msg: "நகலெடு",
+        open_wa: "வாட்ஸ்அப் திற",
+        v_kitchen: "வீட்டு சமையல் & டிபன்",
+        v_pantry: "வீட்டுப் பொடிகள் & ஊறுகாய்",
+        v_tailoring: "தையல் & கைத்தறி",
+        v_tutors: "வீட்டு டியூஷன் & வகுப்புகள்",
+        v_salon: "வீட்டு அழகுக்கலை & மருதாணி",
+        v_repairs: "அருகிலுள்ள சேவைகள்"
+      },
+      kn: {
+        brand_sub: "ನಿಮ್ಮ ಬೀದಿಯ ಗೃಹ ಉದ್ಯಮಗಳು",
+        all_cities: "ಎಲ್ಲಾ ನಗರಗಳು",
+        all_areas: "ಎಲ್ಲಾ ಬಡಾವಣೆಗಳು",
+        search_ph: "ಟಿಫನ್, ಪುಡಿಗಳು, ಬ್ಲೌಸ್ ಹೊಲಿಗೆ, ಟ್ಯೂಷನ್ ಅಥವಾ ಬೀದಿ ಹುಡುಕಿ...",
+        btn_search: "ಹುಡುಕಿ",
+        nav_track: "ಆರ್ಡರ್ ಸ್ಥಿತಿ",
+        nav_cart: "ಬುಟ್ಟಿ",
+        nav_owner: "ಮಾಲೀಕರ ಕನ್ಸೋಲ್ / ಉಚಿತ ನೋಂದಣಿ",
+        dir_title: "ವಿಭಾಗಗಳು (Categories)",
+        hero_badge: "ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ • 0% ಕಮಿಷನ್",
+        hero_title: "ನಿಮ್ಮ ಬೀದಿಯ ನಂಬಿಕಸ್ಥ ಮನೆ ಅಡುಗೆ, ಟೈಲರ್ ಮತ್ತು ಟ್ಯೂಟರ್‌ಗಳಿಂದ ನೇರವಾಗಿ ಪಡೆಯಿರಿ",
+        hero_sub: "ನೆರೆಹೊರೆಯ ಗೃಹ ಉದ್ಯಮಗಳನ್ನು ಹೋಲಿಸಿ ಆರ್ಡರ್ ಮಾಡಿ ಅಥವಾ ಬೃಹತ್ ಆರ್ಡರ್‌ಗಳಿಗೆ ದರ ಕೇಳಿ.",
+        chip_all: "ಎಲ್ಲವೂ",
+        chip_open: "ಈಗ ತೆರೆದಿದೆ",
+        chip_veg: "ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ",
+        chip_fssai: "FSSAI ದೃಢೀಕೃತ",
+        chip_sameday: "ಇಂದೇ ಲಭ್ಯ",
+        rfq_title: "ಹತ್ತಿರದ ಗೃಹ ಉದ್ಯಮಗಳಿಂದ ದರ ಪಡೆಯಿರಿ",
+        rfq_sub: "ಸಮಾರಂಭದ ಊಟ ಅಥವಾ ತುರ್ತು ಹೊಲಿಗೆ ಬೇಕೇ? ಒಮ್ಮೆ ನಮೂದಿಸಿ ನೇರ ಉತ್ತರ ಪಡೆಯಿರಿ.",
+        rfq_cat: "ವಿಭಾಗ",
+        rfq_need: "ನಿಮಗೆ ಏನು ಬೇಕು?",
+        rfq_need_ph: "ಉದಾ. ಭಾನುವಾರಕ್ಕೆ 20 ಊಟದ ಬಾಕ್ಸ್ ಅಥವಾ ತುರ್ತು ಬ್ಲೌಸ್ ಹೊಲಿಗೆ",
+        rfq_area: "ನಿಮ್ಮ ಏರಿಯಾ",
+        rfq_phone: "10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+        rfq_submit: "ಉಚಿತ ದರ ಕೇಳಿ",
+        tab_skus: "ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಸೇವೆಗಳು",
+        tab_stores: "ಪರಿಶೀಲಿಸಿದ ಮನೆ ಅಂಗಡಿಗಳು",
+        btn_add_cart: "+ ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ",
+        btn_ask_quote: "ಬೃಹತ್ / ಕಸ್ಟಮ್ ದರ ಕೇಳಿ",
+        btn_open_store: "ಅಂಗಡಿ ತೆರೆಯಿರಿ →",
+        sold_out: "ಇಂದು ಖಾಲಿಯಾಗಿದೆ",
+        fssai_verified: "FSSAI ನೋಂದಾಯಿತ",
+        micro_kitchen: "ಮನೆ ಅಡುಗೆಮನೆ",
+        verified_neighbor: "ಪರಿಶೀಲಿಸಿದ ನೆರೆಹೊರೆಯವರು",
+        open_now: "ತೆರೆದಿದೆ",
+        closed_now: "ಮುಚ್ಚಿದೆ",
+        starts_at: "ಆರಂಭಿಕ ಬೆಲೆ",
+        back_front: "← ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ",
+        checkout_title: "ನಿಮ್ಮ ಬುಟ್ಟಿ",
+        delivery: "ಮನೆಗೆ ಡೆಲಿವರಿ",
+        pickup: "ನೇರವಾಗಿ ಪಡೆಯಿರಿ",
+        cust_name: "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು",
+        cust_name_hint: "ಮಾಲೀಕರಿಗೆ ನಿಮ್ಮ ಆರ್ಡರ್ ಗುರುತಿಸಲು ಸಹಾಯವಾಗುತ್ತದೆ.",
+        cust_phone: "10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)",
+        cust_phone_hint: "ಆರ್ಡರ್ ಸ್ಥಿತಿ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಮಾಹಿತಿಗಾಗಿ.",
+        cust_addr: "ಮನೆ ಸಂಖ್ಯೆ ಮತ್ತು ಬೀದಿ",
+        cust_addr_hint: "ಡೆಲಿವರಿಗಾಗಿ ಸರಿಯಾದ ವಿಳಾಸ ನಮೂದಿಸಿ.",
+        place_order: "ಆರ್ಡರ್ ಮಾಡಿ",
+        track_title: "ನೇರ 5-ಹಂತದ ಆರ್ಡರ್ ಟ್ರ್ಯಾಕರ್",
+        track_sub: "ನಿಮ್ಮ ಆರ್ಡರ್ ಸಂಖ್ಯೆ (ಉದಾ. ORD-4821) ನಮೂದಿಸಿ ಪ್ರಗತಿ ಪರಿಶೀಲಿಸಿ.",
+        step_1: "ಆರ್ಡರ್ ಮಾಡಲಾಗಿದೆ",
+        step_2: "ಮಾಲೀಕರು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ",
+        step_3: "ಸಿದ್ಧವಾಗುತ್ತಿದೆ",
+        step_4: "ಡೆಲಿವರಿಗೆ ಸಿದ್ಧವಾಗಿದೆ",
+        step_5: "ಪೂರ್ಣಗೊಂಡಿದೆ",
+        cancel_order: "ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ",
+        cancel_locked: "ತಯಾರಿ ಪ್ರಾರಂಭವಾಗಿದೆ. ಬದಲಾವಣೆಗಳಿಗಾಗಿ ಮಾಲೀಕರನ್ನು ನೇರವಾಗಿ ಸಂಪರ್ಕಿಸಿ.",
+        owner_login_title: "ಮಾಲೀಕರ ಕನ್ಸೋಲ್",
+        demo_owner_btn: "⚡ ಡೆಮೊ ಮಾಲೀಕರ ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ",
+        new_biz_btn: "+ ಹೊಸ ಗೃಹ ಉದ್ಯಮ ನೋಂದಾಯಿಸಿ (3 ಹಂತಗಳು)",
+        wa_ready_title: "ವಾಟ್ಸಾಪ್ ಸಂದೇಶ ಸಿದ್ಧವಾಗಿದೆ",
+        wa_ready_hint: "ಸಂದೇಶವನ್ನು ನಕಲಿಸಿ ಅಥವಾ ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ:",
+        copy_msg: "ನಕಲಿಸಿ",
+        open_wa: "ವಾಟ್ಸಾಪ್ ತೆರೆಯಿರಿ",
+        v_kitchen: "ಮನೆ ಅಡುಗೆ ಮತ್ತು ಟಿಫನ್",
+        v_pantry: "ಮನೆ ಪುಡಿಗಳು ಮತ್ತು ಉಪ್ಪಿನಕಾಯಿ",
+        v_tailoring: "ಟೈಲರಿಂಗ್ ಮತ್ತು ಕೈಮಗ್ಗ",
+        v_tutors: "ಮನೆ ಟ್ಯೂಷನ್ ಮತ್ತು ತರಗತಿಗಳು",
+        v_salon: "ಮನೆ ಸಲೂನ್ ಮತ್ತು ಮೆಹಂದಿ",
+        v_repairs: "ಸ್ಥಳೀಯ ಸೇವೆಗಳು"
+      },
+      ml: {
+        brand_sub: "നിങ്ങളുടെ തെരുവിലെ ഗാർഹിക സംരംഭങ്ങൾ",
+        all_cities: "എല്ലാ നഗരങ്ങളും",
+        all_areas: "എല്ലാ സ്ഥലങ്ങളും",
+        search_ph: "ടിഫിൻ, പൊടികൾ, ബ്ലൗസ് തയ്യൽ, ട്യൂഷൻ അല്ലെങ്കിൽ തെരുവ് തിരയുക...",
+        btn_search: "തിരയുക",
+        nav_track: "ഓർഡർ നില",
+        nav_cart: "കാർട്ട്",
+        nav_owner: "ഓണർ കൺസോൾ / സൗജന്യ രജിസ്ട്രേഷൻ",
+        dir_title: "വിഭാഗങ്ങൾ (Categories)",
+        hero_badge: "ഹൈപ്പർലോക്കൽ മാർക്കറ്റ് • 0% കമ്മീഷൻ",
+        hero_title: "നിങ്ങളുടെ തെരുവിലെ വിശ്വസ്തരായ വീട്ടമ്മമാരിൽ നിന്നും സംരംഭകരിൽ നിന്നും നേരിട്ട് വാങ്ങുക",
+        hero_sub: "അയൽപക്കത്തെ സംരംഭങ്ങൾ താരതമ്യം ചെയ്ത് ഓർഡർ ചെയ്യുക അല്ലെങ്കിൽ ബൾക്ക് ക്വട്ടേഷൻ ചോദിക്കുക.",
+        chip_all: "എല്ലാം",
+        chip_open: "ഇപ്പോൾ തുറന്നിരിക്കുന്നു",
+        chip_veg: "വെജിറ്റേറിയൻ",
+        chip_fssai: "FSSAI അംഗീകൃതം",
+        chip_sameday: "ഇന്ന് തയ്യാർ",
+        rfq_title: "അടുത്തുള്ള സംരംഭകരിൽ നിന്ന് നിരക്കുകൾ ചോദിക്കുക",
+        rfq_sub: "വിശേഷ ആവശ്യങ്ങൾക്കോ ബൾക്ക് ഓർഡറുകൾക്കോ നേരിട്ട് നിരക്കുകൾ അറിയാം.",
+        rfq_cat: "വിഭാഗം",
+        rfq_need: "നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്?",
+        rfq_need_ph: "ഉദാ. ഞായറാഴ്ച 20 ഉച്ചഭക്ഷണം അല്ലെങ്കിൽ അർജന്റ് ബ്ലൗസ് തയ്യൽ",
+        rfq_area: "നിങ്ങളുടെ സ്ഥലം",
+        rfq_phone: "10 അക്ക മൊബൈൽ നമ്പർ",
+        rfq_submit: "സൗജന്യ ക്വട്ടേഷൻ നേടുക",
+        tab_skus: "ഉൽപ്പന്നങ്ങളും സേവനങ്ങളും",
+        tab_stores: "പരിശോധിച്ച ഹോം സ്റ്റോറുകൾ",
+        btn_add_cart: "+ കാർട്ടിലേക്ക് ചേർക്കുക",
+        btn_ask_quote: "ബൾക്ക് / കസ്റ്റം നിരക്ക് ചോദിക്കുക",
+        btn_open_store: "സ്റ്റോർ തുറക്കുക →",
+        sold_out: "ഇന്ന് തീർന്നു",
+        fssai_verified: "FSSAI രജിസ്റ്റർ ചെയ്തത്",
+        micro_kitchen: "ഹോം കിച്ചൺ",
+        verified_neighbor: "പരിശോധിച്ച അയൽവാസി",
+        open_now: "തുറന്നിരിക്കുന്നു",
+        closed_now: "അടച്ചിരിക്കുന്നു",
+        starts_at: "ആരംഭ വില",
+        back_front: "← മാർക്കറ്റിലേക്ക് മടങ്ങുക",
+        checkout_title: "നിങ്ങളുടെ കാർട്ട്",
+        delivery: "ഹോം ഡെലിവറി",
+        pickup: "നേരിട്ട് വന്ന് എടുക്കുക",
+        cust_name: "നിങ്ങളുടെ പൂർണ്ണ പേര്",
+        cust_name_hint: "ഉടമയ്ക്ക് നിങ്ങളുടെ ഓർഡർ തിരിച്ചറിയാൻ സഹായിക്കും.",
+        cust_phone: "10 അക്ക മൊബൈൽ നമ്പർ (+91)",
+        cust_phone_hint: "ഓർഡർ നിലയും വാട്സ്ആപ്പ് വിവരങ്ങളും ലഭിക്കാൻ.",
+        cust_addr: "വീട്ടുനമ്പർ & തെരുവ്",
+        cust_addr_hint: "ഡെലിവറിക്കായി കൃത്യമായ വിലാസം നൽകുക.",
+        place_order: "ഓർഡർ നൽകുക",
+        track_title: "തത്സമയ 5-ഘട്ട ഓർഡർ ട്രാക്കർ",
+        track_sub: "നിങ്ങളുടെ ഓർഡർ ഐഡി (ഉദാ. ORD-4821) നൽകി നില പരിശോധിക്കുക.",
+        step_1: "ഓർഡർ നൽകി",
+        step_2: "ഉടമ സ്വീകരിച്ചു",
+        step_3: "തയ്യാറാകുന്നു",
+        step_4: "ഡെലിവറിക്ക് തയ്യാർ",
+        step_5: "പൂർത്തിയായി",
+        cancel_order: "ഓർഡർ റദ്ദാക്കുക",
+        cancel_locked: "തയ്യാറാക്കൽ ആരംഭിച്ചു. മാറ്റങ്ങൾക്കായി ഉടമയെ നേരിട്ട് ബന്ധപ്പെടുക.",
+        owner_login_title: "ഓണർ കൺസോൾ",
+        demo_owner_btn: "⚡ ഡെമോ ഓണർ കൺസോൾ തുറക്കുക",
+        new_biz_btn: "+ പുതിയ സംരംഭം രജിസ്റ്റർ ചെയ്യുക (3 ഘട്ടങ്ങൾ)",
+        wa_ready_title: "വാട്സ്ആപ്പ് സന്ദേശം തയ്യാർ",
+        wa_ready_hint: "സന്ദേശം കോപ്പി ചെയ്യുക അല്ലെങ്കിൽ വാട്സ്ആപ്പ് തുറക്കുക:",
+        copy_msg: "കോപ്പി ചെയ്യുക",
+        open_wa: "വാട്സ്ആപ്പ് തുറക്കുക",
+        v_kitchen: "വീട്ടിലെ ഭക്ഷണം & ടിഫിൻ",
+        v_pantry: "അച്ചാറുകൾ & പൊടികൾ",
+        v_tailoring: "തയ്യൽ & കൈത്തറി",
+        v_tutors: "ഹോം ട്യൂഷൻ & ക്ലാസുകൾ",
+        v_salon: "ഹോം സലൂൺ & മെഹന്ദി",
+        v_repairs: "പ്രാദേശിക സേവനങ്ങൾ"
+      },
+      te: {
+        brand_sub: "మీ వీధిలోని గృహ వ్యాపారాలు",
+        all_cities: "అన్ని నగరాలు",
+        all_areas: "అన్ని ప్రాంతాలు",
+        search_ph: "టిఫిన్స్, పొడులు, బ్లౌజ్ కుట్టుపని, ట్యూషన్ లేదా వీధి పేరు వెతకండి...",
+        btn_search: "వెతకండి",
+        nav_track: "ఆర్డర్ స్థితి",
+        nav_cart: "బుట్ట",
+        nav_owner: "ఓనర్ కన్సోల్ / ఉచిత నమోదు",
+        dir_title: "విభాగాలు (Categories)",
+        hero_badge: "హైపర్‌లోకల్ మార్కెట్ • 0% కమిషన్",
+        hero_title: "మీ వీధిలోని నమ్మకమైన ఇంటి వంటలు, టైలర్లు & ట్యూటర్ల నుండి నేరుగా పొందండి",
+        hero_sub: "మీ కాలనీలోని గృహ వ్యాపారాలను పోల్చి ఆర్డర్ చేయండి లేదా బల్క్ ఆర్డర్ల కోసం ధర అడగండి.",
+        chip_all: "అన్నీ",
+        chip_open: "ఇప్పుడు తెరిచి ఉంది",
+        chip_veg: "శాకాహారం మాత్రమే",
+        chip_fssai: "FSSAI ధృవీకరించబడింది",
+        chip_sameday: "ఈరోజే సిద్ధం",
+        rfq_title: "సమీప గృహ వ్యాపారాల నుండి ధరలు పొందండి",
+        rfq_sub: "ఫంక్షన్ భోజనాలు లేదా అర్జంట్ కుట్టుపని అవసరమా? ఒకసారి పోస్ట్ చేసి నేరుగా ధరలు పొందండి.",
+        rfq_cat: "విభాగం",
+        rfq_need: "మీకు ఏమి కావాలి?",
+        rfq_need_ph: "ఉదా. ఆదివారం 20 లంచ్ బాక్స్‌లు లేదా అర్జంట్ బ్లౌజ్ స్టిచింగ్",
+        rfq_area: "మీ ఏరియా / కాలనీ",
+        rfq_phone: "10 అంకెల మొబైల్ నంబర్",
+        rfq_submit: "ఉచిత కొటేషన్ పొందండి",
+        tab_skus: "ఉత్పత్తులు & సేవలు (SKU)",
+        tab_stores: "ధృవీకరించబడిన హోమ్ స్టోర్స్",
+        btn_add_cart: "+ బుట్టలో వేయండి",
+        btn_ask_quote: "బల్క్ / కస్టమ్ ధర అడగండి",
+        btn_open_store: "స్టోర్ తెరవండి →",
+        sold_out: "ఈరోజు అయిపోయింది",
+        fssai_verified: "FSSAI రిజిస్టర్డ్",
+        micro_kitchen: "హోమ్ కిచెన్",
+        verified_neighbor: "ధృవీకరించబడిన పొరుగువారు",
+        open_now: "తెరిచి ఉంది",
+        closed_now: "మూసివేయబడింది",
+        starts_at: "ప్రారంభ ధర",
+        back_front: "← మార్కెట్‌కు తిరిగి వెళ్ళండి",
+        checkout_title: "మీ ఆర్డర్ బుట్ట",
+        delivery: "ఇంటికి డెలివరీ",
+        pickup: "నేరుగా తీసుకోవడం",
+        cust_name: "మీ పూర్తి పేరు",
+        cust_name_hint: "యజమాని మీ ఆర్డర్‌ను గుర్తించడానికి సహాయపడుతుంది.",
+        cust_phone: "10 అంకెల మొబైల్ నంబర్ (+91)",
+        cust_phone_hint: "లైవ్ ఆర్డర్ స్థితి మరియు వాట్సాప్ అప్‌డేట్‌ల కోసం.",
+        cust_addr: "ఇంటి నంబర్ & వీధి",
+        cust_addr_hint: "డెలివరీ కోసం పూర్తి చిరునామా నమోదు చేయండి.",
+        place_order: "ఆర్డర్ చేయండి",
+        track_title: "లైవ్ 5-దశల ఆర్డర్ ట్రాకర్",
+        track_sub: "మీ ఆర్డర్ ఐడి (ఉదా. ORD-4821) నమోదు చేసి స్థితిని తెలుసుకోండి.",
+        step_1: "ఆర్డర్ చేయబడింది",
+        step_2: "యజమాని అంగీకరించారు",
+        step_3: "తయారవుతోంది",
+        step_4: "డెలివరీకి సిద్ధంగా ఉంది",
+        step_5: "పూర్తయింది",
+        cancel_order: "ఆర్డర్ రద్దు చేయండి",
+        cancel_locked: "తయారీ ప్రారంభమైంది. మార్పుల కోసం యజమానిని నేరుగా సంప్రదించండి.",
+        owner_login_title: "ఓనర్ కన్సోల్",
+        demo_owner_btn: "⚡ డెమో ఓనర్ కన్సోల్ తెరవండి",
+        new_biz_btn: "+ కొత్త వ్యాపారాన్ని నమోదు చేయండి (3 దశలు)",
+        wa_ready_title: "వాట్సాప్ సందేశం సిద్ధంగా ఉంది",
+        wa_ready_hint: "సందేశాన్ని కాపీ చేయండి లేదా వాట్సాప్ తెరవండి:",
+        copy_msg: "కాపీ చేయండి",
+        open_wa: "వాట్సాప్ తెరవండి",
+        v_kitchen: "ఇంటి వంటలు & టిఫిన్స్",
+        v_pantry: "ఇంటి పచ్చళ్ళు & పొడులు",
+        v_tailoring: "టైలరింగ్ & చేనేత",
+        v_tutors: "హోమ్ ట్యూషన్ & తరగతులు",
+        v_salon: "హోమ్ సెలూన్ & మెహందీ",
+        v_repairs: "స్థానిక సేవలు"
+      }
+    };
+
+    // =========================================================================
+    // 2. SOUTH INDIAN CITIES, LOCALITIES & 6 VERTICALS WITH SUBCATEGORIES
+    // =========================================================================
+    const CITY_AREAS = {
+      "Chennai": ["Velachery", "Adyar", "Anna Nagar"],
+      "Bengaluru": ["Indiranagar", "Jayanagar", "Whitefield"],
+      "Kochi": ["Kakkanad", "Edappally"],
+      "Hyderabad": ["Kondapur", "Jubilee Hills"],
+      "Coimbatore": ["RS Puram", "Saibaba Colony"],
+      "Madurai": ["Anna Nagar Madurai", "KK Nagar"]
+    };
+
+    const CITY_TO_STATE = {
+      "Chennai": "Tamil Nadu",
+      "Coimbatore": "Tamil Nadu",
+      "Madurai": "Tamil Nadu",
+      "Bengaluru": "Karnataka",
+      "Kochi": "Kerala",
+      "Hyderabad": "Telangana"
+    };
+
+    const VERTICAL_DIRECTORY = [
+      {
+        id: "kitchen",
+        icon: "🍲",
+        labelKey: "v_kitchen",
+        isFood: true,
+        accentBg: "bg-orange-50 text-orange-700",
+        subcategories: ["Daily Meals", "Breakfast Tiffins", "Diabetic / Diet Food", "Weekend Biryani"]
+      },
+      {
+        id: "pantry",
+        icon: "🫙",
+        labelKey: "v_pantry",
+        isFood: true,
+        accentBg: "bg-amber-50 text-amber-800",
+        subcategories: ["Idli / Paruppu Podis", "Mango / Avakaya Pickles", "Filter Coffee", "Sweets & Snacks"]
+      },
+      {
+        id: "tailoring",
+        icon: "🪡",
+        labelKey: "v_tailoring",
+        isFood: false,
+        accentBg: "bg-indigo-50 text-indigo-700",
+        subcategories: ["Blouse Stitching", "Kurti / Churidar", "Urgent Alterations", "Fall & Pico"]
+      },
+      {
+        id: "tutors",
+        icon: "📚",
+        labelKey: "v_tutors",
+        isFood: false,
+        accentBg: "bg-blue-50 text-blue-700",
+        subcategories: ["School Math / Science", "Carnatic Music", "Bharatanatyam", "Spoken Languages"]
+      },
+      {
+        id: "salon",
+        icon: "🌿",
+        labelKey: "v_salon",
+        isFood: false,
+        accentBg: "bg-emerald-50 text-emerald-700",
+        subcategories: ["Bridal / Festive Mehendi", "Herbal Hair Oil / Soaps", "Home Facials"]
+      },
+      {
+        id: "repairs",
+        icon: "🛠️",
+        labelKey: "v_repairs",
+        isFood: false,
+        accentBg: "bg-slate-100 text-slate-700",
+        subcategories: ["Steam Ironing", "Home-Baked Cakes", "Appliance Repair", "Pet / Elder Care"]
+      }
+    ];
+
+    // =========================================================================
+    // 3. SEED DATA (8 Businesses, 4 Active Orders, 2 Sample Quote Requests)
+    // =========================================================================
+    const SEED_BUSINESSES = [
+      {
+        id: "biz-1",
+        name: "Amma's Filter Coffee & Tiffins / அம்மா டிபன்ஸ்",
+        ownerName: "Meenakshi Sundaram",
+        vertical: "kitchen",
+        state: "Tamil Nadu",
+        city: "Chennai",
+        area: "Velachery",
+        street: "100 Feet Bypass Road (Near Vijayanagar Bus Stand)",
+        privateDoorNo: "Flat 2B, Sri Sai Flats, 4th Cross Street",
+        phone: "9840123456",
+        pin: "1234",
+        upiId: "meenakshi.tiffins@okicici",
+        fssaiNumber: "22423567001122",
+        isOpen: true,
+        pureVeg: true,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "7:00 AM – 10:30 AM & 6:30 PM – 9:00 PM",
+        bio: "Stone-ground idli batter, crispy ghee podi dosa, and Kumbakonam degree filter coffee made fresh every morning in a hygienic home kitchen.",
+        items: [
+          { id: "i-101", name: "Soft Mallige Idli (4 pcs) + Sambar & Chutneys / மல்லிகை இட்லி", subcategory: "Breakfast Tiffins", unit: "Plate of 4 pcs", price: 65, diet: "veg", meta: "Order before 9:30 AM", inStock: true },
+          { id: "i-102", name: "Ghee Podi Roast Dosa / நெய் பொடி தோசை", subcategory: "Breakfast Tiffins", unit: "1 Large Dosa", price: 85, diet: "veg", meta: "Pure cow ghee • 20 mins", inStock: true },
+          { id: "i-103", name: "Homestyle South Indian Full Meals / வீட்டு சாப்பாடு", subcategory: "Daily Meals", unit: "750ml Tiffin Box", price: 120, diet: "veg", meta: "Rice, Sambar, Rasam, Kootu, Poriyal", inStock: true },
+          { id: "i-104", name: "Millet Diabetic Lunch Combo / சிறுதானிய உணவு", subcategory: "Diabetic / Diet Food", unit: "600ml Box", price: 135, diet: "veg", meta: "Foxtail millet + Dal + Greens", inStock: false }
+        ]
+      },
+      {
+        id: "biz-2",
+        name: "Padma's Avakaya & Podis / పద్మ గారి ఆవకాయ",
+        ownerName: "Padmaja Rao",
+        vertical: "pantry",
+        state: "Telangana",
+        city: "Hyderabad",
+        area: "Kondapur",
+        street: "Botanical Garden Road (Aparna Towers Gate 2)",
+        privateDoorNo: "Villa 14, Green Meadows Colony",
+        phone: "9849011223",
+        pin: "1234",
+        upiId: "padma.pickles@ybl",
+        fssaiNumber: "23622019004488",
+        isOpen: true,
+        pureVeg: true,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "9:00 AM – 8:00 PM",
+        bio: "Sun-cured Andhra Avakaya pickles, Nallakaram podi, and Bellam Sunnundalu prepared using cold-pressed groundnut oil and zero preservatives.",
+        items: [
+          { id: "i-201", name: "Traditional Andhra Mango Avakaya Pickle / ఆవకాయ పచ్చడి", subcategory: "Mango / Avakaya Pickles", unit: "500g Glass Jar", price: 240, diet: "veg", meta: "12 months shelf life • Cold-pressed oil", inStock: true },
+          { id: "i-202", name: "Homemade Paruppu & Garlic Karampodi / కారంపొడి", subcategory: "Idli / Paruppu Podis", unit: "250g Zip Pouch", price: 150, diet: "veg", meta: "Preservative-free • Freshly ground", inStock: true },
+          { id: "i-203", name: "Ghee Bellam Sunnundalu (Urad Dal Laddus) / సున్నుండలు", subcategory: "Sweets & Snacks", unit: "Box of 10 pcs", price: 280, diet: "veg", meta: "Organic jaggery & farm ghee", inStock: true }
+        ]
+      },
+      {
+        id: "biz-3",
+        name: "Kavitha's Custom Blouse Studio / கவிதா தையலகம்",
+        ownerName: "Kavitha Rajan",
+        vertical: "tailoring",
+        state: "Tamil Nadu",
+        city: "Chennai",
+        area: "Anna Nagar",
+        street: "2nd Avenue (Near Tower Park)",
+        privateDoorNo: "No. 18/4, Y-Block, 3rd Street",
+        phone: "9841122334",
+        pin: "1234",
+        upiId: "kavitha.stitch@okaxis",
+        fssaiNumber: "",
+        isOpen: true,
+        pureVeg: false,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "10:00 AM – 7:00 PM",
+        bio: "15+ years experience in bridal aari work blouses, princess-cut lining blouses, pattu pavadai, and urgent saree fall/pico.",
+        items: [
+          { id: "i-301", name: "Cotton Lining Saree Blouse Stitching / பிளவுஸ் தையல்", subcategory: "Blouse Stitching", unit: "Per Blouse", price: 550, diet: "none", meta: "3 days turnaround • Lining included", inStock: true },
+          { id: "i-302", name: "Same-Day Saree Fall, Pico & Tassel Knotting", subcategory: "Fall & Pico", unit: "Per Saree", price: 180, diet: "none", meta: "Same-day 4-hour delivery", inStock: true },
+          { id: "i-303", name: "Kurti / Salwar Neck & Sleeve Alteration", subcategory: "Urgent Alterations", unit: "Per Garment", price: 150, diet: "none", meta: "Same-day ready", inStock: true }
+        ]
+      },
+      {
+        id: "biz-4",
+        name: "Raghavan Carnatic & Math Studio / ರಾಘವನ್ ಸಂಗೀತ",
+        ownerName: "Vidwan Raghavan",
+        vertical: "tutors",
+        state: "Karnataka",
+        city: "Bengaluru",
+        area: "Jayanagar",
+        street: "4th Block, 11th Main (Near Cool Joint)",
+        privateDoorNo: "No. 42, Sapthagiri Nilaya, 27th Cross",
+        phone: "9845055667",
+        pin: "1234",
+        upiId: "raghavan.classes@okhdfcbank",
+        fssaiNumber: "",
+        isOpen: true,
+        pureVeg: false,
+        sameDay: true,
+        pickup: true,
+        delivery: false,
+        hours: "4:00 PM – 8:30 PM",
+        bio: "Personalized small-batch coaching in Carnatic Vocal basics (Sarali Varisai to Varnams) and CBSE/ICSE Class 6–10 Mathematics.",
+        items: [
+          { id: "i-401", name: "Carnatic Vocal Beginner Batch (8 Classes) / ಕರ್ನಾಟಕ ಸಂಗೀತ", subcategory: "Carnatic Music", unit: "Monthly Fee", price: 1200, diet: "none", meta: "Ages 6+ • Tue & Thu 5:00 PM", inStock: true },
+          { id: "i-402", name: "Class 8–10 CBSE Mathematics 1-on-1 Session", subcategory: "School Math / Science", unit: "60 Mins Session", price: 350, diet: "none", meta: "At Tutor's Home or Online", inStock: true }
+        ]
+      },
+      {
+        id: "biz-5",
+        name: "Meera Herbal & Bridal Mehendi / ಮೀರಾ ಮೆಹಂದಿ",
+        ownerName: "Meera Nair",
+        vertical: "salon",
+        state: "Karnataka",
+        city: "Bengaluru",
+        area: "Indiranagar",
+        street: "100 Feet Road (Near HAL 2nd Stage Post Office)",
+        privateDoorNo: "Apt 302, Banyan Court, 6th Main",
+        phone: "9900112233",
+        pin: "1234",
+        upiId: "meera.herbal@upi",
+        fssaiNumber: "",
+        isOpen: true,
+        pureVeg: false,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "10:00 AM – 7:30 PM",
+        bio: "100% organic Rajasthani henna cones with eucalyptus oil, handmade hibiscus hair oil, and women-only home beauty services.",
+        items: [
+          { id: "i-501", name: "Festive Arabic Mehendi (Both Hands) / ಮೆಹಂದಿ", subcategory: "Bridal / Festive Mehendi", unit: "Both Hands", price: 600, diet: "none", meta: "45 mins • Home visit within 3km", inStock: true },
+          { id: "i-502", name: "Homemade Hibiscus & Bringraj Hair Oil", subcategory: "Herbal Hair Oil / Soaps", unit: "200ml Glass Bottle", price: 260, diet: "none", meta: "Cold-infused • Chemical-free", inStock: true }
+        ]
+      },
+      {
+        id: "biz-6",
+        name: "Suresh Steam Ironing & Home Repairs",
+        ownerName: "Suresh Babu",
+        vertical: "repairs",
+        state: "Tamil Nadu",
+        city: "Chennai",
+        area: "Adyar",
+        street: "Gandhi Nagar 1st Main Road",
+        privateDoorNo: "Plot 9, Kaveri Street",
+        phone: "9840998877",
+        pin: "1234",
+        upiId: "suresh.services@okicici",
+        fssaiNumber: "",
+        isOpen: true,
+        pureVeg: false,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "8:00 AM – 8:30 PM",
+        bio: "Same-day doorstep pickup & delivery for steam ironing of silk sarees/formals, plus quick repair of mixies, pressure cookers, and fans.",
+        items: [
+          { id: "i-601", name: "Steam Ironing Bundle (10 Clothes — Shirts/Kurtis)", subcategory: "Steam Ironing", unit: "Bundle of 10", price: 150, diet: "none", meta: "Same-day 4-hour doorstep return", inStock: true },
+          { id: "i-602", name: "Mixie / Pressure Cooker / Fan Home Checkup", subcategory: "Appliance Repair", unit: "Inspection Visit", price: 149, diet: "none", meta: "Same-day doorstep visit", inStock: true }
+        ]
+      },
+      {
+        id: "biz-7",
+        name: "Lakshmi's Kerala Sadhya & Chips / ലക്ഷ്മി കിച്ചൺ",
+        ownerName: "Lakshmi Menon",
+        vertical: "kitchen",
+        state: "Kerala",
+        city: "Kochi",
+        area: "Kakkanad",
+        street: "Infopark Expressway (Near Chittethukara)",
+        privateDoorNo: "House 12, Padmam Lane, Olive Heights",
+        phone: "9447011223",
+        pin: "1234",
+        upiId: "lakshmi.kochi@okaxis",
+        fssaiNumber: "21323108002299",
+        isOpen: true,
+        pureVeg: false,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "11:00 AM – 8:30 PM",
+        bio: "Authentic Palakkad-style homestyle lunch meals, Malabar chicken curry, and Nendran banana chips fried in pure coconut oil.",
+        items: [
+          { id: "i-701", name: "Homestyle Kerala Veg Sadhya Meals / കേരള ഊണ്", subcategory: "Daily Meals", unit: "Banana Leaf Pack", price: 140, diet: "veg", meta: "Matta Rice, Avial, Thoran, Sambar", inStock: true },
+          { id: "i-702", name: "Malabar Chicken Dum Biryani (Weekend Special)", subcategory: "Weekend Biryani", unit: "750g Family Box", price: 240, diet: "nonveg", meta: "Includes Raita & Dates Pickle", inStock: true }
+        ]
+      },
+      {
+        id: "biz-8",
+        name: "Ananya's Eggless Home Bakery / ಅನನ್ಯ ಬೇಕರಿ",
+        ownerName: "Ananya Deshpande",
+        vertical: "repairs",
+        state: "Karnataka",
+        city: "Bengaluru",
+        area: "Whitefield",
+        street: "ITPL Main Road (Prestige Shantiniketan Gate)",
+        privateDoorNo: "Tower 7, Apt 904, Prestige Shantiniketan",
+        phone: "9886077889",
+        pin: "1234",
+        upiId: "ananya.bakes@ybl",
+        fssaiNumber: "21223010008899",
+        isOpen: false,
+        pureVeg: true,
+        sameDay: true,
+        pickup: true,
+        delivery: true,
+        hours: "11:00 AM – 7:00 PM",
+        bio: "100% eggless whole-wheat ragi celebration cakes and millet cookies baked fresh on order with zero palm oil.",
+        items: [
+          { id: "i-801", name: "Eggless Belgian Chocolate Truffle Celebration Cake", subcategory: "Home-Baked Cakes", unit: "500g Half-Kg Cake", price: 650, diet: "veg", meta: "Custom message on cake included", inStock: true },
+          { id: "i-802", name: "Filter Coffee & Roasted Walnut Tea Cake", subcategory: "Home-Baked Cakes", unit: "350g Loaf", price: 320, diet: "veg", meta: "100% Eggless • Freshly baked", inStock: true }
+        ]
+      }
+    ];
+
+    const SEED_ORDERS = [
+      {
+        id: "ORD-4821",
+        businessId: "biz-1",
+        businessName: "Amma's Filter Coffee & Tiffins / அம்மா டிபன்ஸ்",
+        businessPhone: "9840123456",
+        businessUpi: "meenakshi.tiffins@okicici",
+        businessAreaStreet: "Velachery • 100 Feet Bypass Road",
+        businessPrivateDoorNo: "Flat 2B, Sri Sai Flats, 4th Cross Street",
+        customerName: "Karthik Subramanian",
+        customerPhone: "9840551122",
+        fulfillment: "delivery",
+        customerAddress: "No. 14, 2nd Main Rd, VGP Selva Nagar, Velachery",
+        items: [
+          { name: "Soft Mallige Idli (4 pcs) + Sambar & Chutneys", qty: 2, price: 65, note: "Extra coconut chutney please" },
+          { name: "Ghee Podi Roast Dosa", qty: 1, price: 85, note: "Less oil" }
+        ],
+        total: 215,
+        status: "new",
+        createdAt: "8 mins ago"
+      },
+      {
+        id: "ORD-4822",
+        businessId: "biz-1",
+        businessName: "Amma's Filter Coffee & Tiffins / அம்மா டிபன்ஸ்",
+        businessPhone: "9840123456",
+        businessUpi: "meenakshi.tiffins@okicici",
+        businessAreaStreet: "Velachery • 100 Feet Bypass Road",
+        businessPrivateDoorNo: "Flat 2B, Sri Sai Flats, 4th Cross Street",
+        customerName: "Divya Ramesh",
+        customerPhone: "9840778899",
+        fulfillment: "pickup",
+        customerAddress: "Self Pickup at 12:30 PM",
+        items: [
+          { name: "Homestyle South Indian Full Meals", qty: 2, price: 120, note: "Pack sambar separately" }
+        ],
+        total: 240,
+        status: "preparing",
+        createdAt: "24 mins ago"
+      },
+      {
+        id: "ORD-4823",
+        businessId: "biz-1",
+        businessName: "Amma's Filter Coffee & Tiffins / அம்மா டிபன்ஸ்",
+        businessPhone: "9840123456",
+        businessUpi: "meenakshi.tiffins@okicici",
+        businessAreaStreet: "Velachery • 100 Feet Bypass Road",
+        businessPrivateDoorNo: "Flat 2B, Sri Sai Flats, 4th Cross Street",
+        customerName: "Senthil Nathan",
+        customerPhone: "9840223344",
+        fulfillment: "pickup",
+        customerAddress: "Self Pickup",
+        items: [
+          { name: "Ghee Podi Roast Dosa", qty: 2, price: 85, note: "" }
+        ],
+        total: 170,
+        status: "ready",
+        createdAt: "42 mins ago"
+      },
+      {
+        id: "ORD-4810",
+        businessId: "biz-1",
+        businessName: "Amma's Filter Coffee & Tiffins / அம்மா டிபன்ஸ்",
+        businessPhone: "9840123456",
+        businessUpi: "meenakshi.tiffins@okicici",
+        businessAreaStreet: "Velachery • 100 Feet Bypass Road",
+        businessPrivateDoorNo: "Flat 2B, Sri Sai Flats, 4th Cross Street",
+        customerName: "Arun Prakash",
+        customerPhone: "9840334455",
+        fulfillment: "delivery",
+        customerAddress: "Apt 4C, Lakeview Enclave, Velachery",
+        items: [
+          { name: "Soft Mallige Idli (4 pcs) + Sambar & Chutneys", qty: 4, price: 65, note: "" }
+        ],
+        total: 260,
+        status: "completed",
+        createdAt: "Today, 8:15 AM"
+      }
+    ];
+
+    const SEED_QUOTES = [
+      {
+        id: "RFQ-901",
+        vertical: "kitchen",
+        targetBusinessId: "biz-1",
+        targetItemName: "Homestyle South Indian Full Meals (Bulk)",
+        customerName: "Ramesh Iyer",
+        customerPhone: "9840667788",
+        area: "Velachery",
+        requirement: "Need 18 vegetarian South Indian lunch boxes on banana leaf this Sunday at 12:30 PM for a family pooja.",
+        status: "pending", // pending | quoted
+        quotedPrice: null,
+        ownerReply: "",
+        createdAt: "15 mins ago"
+      },
+      {
+        id: "RFQ-902",
+        vertical: "pantry",
+        targetBusinessId: "biz-2",
+        targetItemName: "Traditional Andhra Mango Avakaya Pickle",
+        customerName: "Sneha Reddy",
+        customerPhone: "9849112244",
+        area: "Kondapur",
+        requirement: "Looking for 3 kg Avakaya pickle packed in 500g jars for gifting.",
+        status: "pending",
+        quotedPrice: null,
+        ownerReply: "",
+        createdAt: "1 hour ago"
+      }
+    ];
+
+    // =========================================================================
+    // 4. STATE MANAGEMENT & LOCALSTORAGE ADAPTER
+    // =========================================================================
+    const STORAGE_KEY = "nammalocal_indiamart_square_v2";
+
+    let state = {
+      lang: "en",
+      view: "front", // front | storefront | tracker | owner
+      selectedBusinessId: "biz-1",
+      // Top Utility Bar & Directory Filters
+      filterCity: "",
+      filterArea: "",
+      searchQuery: "",
+      filterVertical: "all",
+      filterSubcategory: "",
+      quickChip: "all", // all | open | veg | fssai | sameday
+      frontDisplayMode: "skus", // skus | stores
+      // Cart & Checkout Drawer
+      cart: [],
+      checkoutFulfillment: "delivery",
+      // Live Order Tracker
+      trackedOrderId: "ORD-4821",
+      trackedPhoneInput: "",
+      // Owner Console State
+      loggedInOwnerBizId: null,
+      ownerTab: "orders", // overview | orders | quotes | catalog
+      ownerOrderStatusFilter: "all", // all | new | preparing | ready | completed
+      selectedConsoleOrderId: "ORD-4821",
+      showWizard: false,
+      wizardStep: 1,
+      wizardDraft: {
+        name: "",
+        ownerName: "",
+        vertical: "kitchen",
+        city: "Chennai",
+        area: "Velachery",
+        street: "",
+        privateDoorNo: "",
+        phone: "",
+        pin: "1234",
+        upiId: "",
+        fssaiNumber: "",
+        itemName: "",
+        itemUnit: "1 Pack / Session",
+        itemPrice: "",
+        itemDiet: "veg",
+        itemMeta: "",
+        pickup: true,
+        delivery: true,
+        hours: "8:00 AM – 8:00 PM"
+      },
+      // Data Collections
+      businesses: [],
+      orders: [],
+      quotes: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state.businesses = p.businesses || JSON.parse(JSON.stringify(SEED_BUSINESSES));
+          state.orders = p.orders || JSON.parse(JSON.stringify(SEED_ORDERS));
+          state.quotes = p.quotes || JSON.parse(JSON.stringify(SEED_QUOTES));
+          state.cart = p.cart || [];
+          state.lang = p.lang || "en";
+          state.loggedInOwnerBizId = p.loggedInOwnerBizId || null;
+          state.trackedOrderId = p.trackedOrderId || "ORD-4821";
+        } else {
+          state.businesses = JSON.parse(JSON.stringify(SEED_BUSINESSES));
+          state.orders = JSON.parse(JSON.stringify(SEED_ORDERS));
+          state.quotes = JSON.parse(JSON.stringify(SEED_QUOTES));
+        }
+      } catch (e) {
+        state.businesses = JSON.parse(JSON.stringify(SEED_BUSINESSES));
+        state.orders = JSON.parse(JSON.stringify(SEED_ORDERS));
+        state.quotes = JSON.parse(JSON.stringify(SEED_QUOTES));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          businesses: state.businesses,
+          orders: state.orders,
+          quotes: state.quotes,
+          cart: state.cart,
+          lang: state.lang,
+          loggedInOwnerBizId: state.loggedInOwnerBizId,
+          trackedOrderId: state.trackedOrderId
+        }));
+      } catch (e) {
+        console.warn("Storage error", e);
+      }
+    }
+
+    function resetDemoState() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.businesses = JSON.parse(JSON.stringify(SEED_BUSINESSES));
+      state.orders = JSON.parse(JSON.stringify(SEED_ORDERS));
+      state.quotes = JSON.parse(JSON.stringify(SEED_QUOTES));
+      state.cart = [];
+      state.loggedInOwnerBizId = null;
+      state.trackedOrderId = "ORD-4821";
+      state.view = "front";
+      saveState();
+      render();
+      showToast("Demo data restored to original South Indian listings.", "success");
+    }
+
+    // =========================================================================
+    // 5. CORE HELPERS (i18n, ₹ Formatting, XSS Escape, Toasts, WhatsApp Modal)
+    // =========================================================================
+    function t(key) {
+      const dict = I18N[state.lang] || I18N.en;
+      return dict[key] || I18N.en[key] || key;
+    }
+
+    function formatINR(num) {
+      return "₹" + (Number(num) || 0).toLocaleString("en-IN");
+    }
+
+    function escapeHTML(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getVertical(id) {
+      return VERTICAL_DIRECTORY.find(v => v.id === id) || VERTICAL_DIRECTORY[0];
+    }
+
+    function renderDietBadge(diet) {
+      if (!diet || diet === "none") return "";
+      if (diet === "veg") return `<span class="diet-badge veg" title="Pure Vegetarian"></span>`;
+      if (diet === "nonveg") return `<span class="diet-badge nonveg" title="Non-Vegetarian"></span>`;
+      if (diet === "egg") return `<span class="diet-badge egg" title="Contains Egg"></span>`;
+      return "";
+    }
+
+    function showToast(msg, type = "info") {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      const style = type === "success"
+        ? "bg-emerald-900 text-white border-emerald-700"
+        : type === "error"
+          ? "bg-red-900 text-white border-red-700"
+          : "bg-sqink text-white border-slate-700";
+      el.className = `${style} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-opacity`;
+      el.innerHTML = `<span>${type === "success" ? "✅" : type === "error" ? "⚠️" : "ℹ️"}</span><span>${escapeHTML(msg)}</span>`;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    let waModalCurrentText = "";
+    function openWaModal(phone, text) {
+      waModalCurrentText = text;
+      const digits = String(phone || "").replace(/\D/g, "");
+      const waDigits = digits.length === 10 ? `91${digits}` : digits;
+      document.getElementById("wa-modal-text").textContent = text;
+      document.getElementById("wa-modal-link").href = `https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`;
+      document.getElementById("wa-modal").classList.remove("hidden");
+    }
+
+    function closeWaModal() {
+      document.getElementById("wa-modal").classList.add("hidden");
+    }
+
+    function copyWaModalText() {
+      const ta = document.createElement("textarea");
+      ta.value = waModalCurrentText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("WhatsApp message copied!", "success");
+      } catch (e) {
+        showToast("Copy failed; please select the text manually.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 6. PERSISTENT TOP UTILITY BAR SYNC
+    // =========================================================================
+    function syncTopUtilityBar() {
+      const langSel = document.getElementById("lang-switcher");
+      if (langSel) langSel.value = state.lang;
+
+      // Update data-i18n text & placeholders
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (k) el.textContent = t(k);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const k = el.getAttribute("data-i18n-placeholder");
+        if (k) el.setAttribute("placeholder", t(k));
+      });
+
+      // Populate City Dropdown
+      const citySel = document.getElementById("top-city-select");
+      if (citySel) {
+        const cities = Object.keys(CITY_AREAS);
+        citySel.innerHTML = `<option value="">${escapeHTML(t("all_cities"))}</option>` +
+          cities.map(c => `<option value="${escapeHTML(c)}" ${state.filterCity === c ? "selected" : ""}>${escapeHTML(c)}</option>`).join("");
+      }
+
+      // Populate Locality/Area Dropdown
+      const areaSel = document.getElementById("top-area-select");
+      if (areaSel) {
+        const areas = state.filterCity
+          ? (CITY_AREAS[state.filterCity] || [])
+          : Object.values(CITY_AREAS).flat();
+        areaSel.innerHTML = `<option value="">${escapeHTML(t("all_areas"))}</option>` +
+          areas.map(a => `<option value="${escapeHTML(a)}" ${state.filterArea === a ? "selected" : ""}>${escapeHTML(a)}</option>`).join("");
+      }
+
+      // Search Input value
+      const searchInp = document.getElementById("top-search-input");
+      if (searchInp && document.activeElement !== searchInp) {
+        searchInp.value = state.searchQuery;
+      }
+
+      // Cart count
+      const totalQty = state.cart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById("header-cart-count").textContent = totalQty;
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      saveState();
+      render();
+    }
+
+    function navigate(view, id = null) {
+      state.view = view;
+      if (view === "storefront" && id) state.selectedBusinessId = id;
+      if (view === "tracker" && id) state.trackedOrderId = id;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function onTopCityChange(city) {
+      state.filterCity = city;
+      state.filterArea = "";
+      if (state.view !== "front") state.view = "front";
+      render();
+    }
+
+    function onTopAreaChange(area) {
+      state.filterArea = area;
+      if (state.view !== "front") state.view = "front";
+      render();
+    }
+
+    function onTopSearchInput(val) {
+      state.searchQuery = val;
+      if (state.view !== "front") state.view = "front";
+      render();
+      const inp = document.getElementById("top-search-input");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function executeTopSearch() {
+      if (state.view !== "front") state.view = "front";
+      render();
+    }
+
+    // =========================================================================
+    // 7. PAGE 1: INDIAMART-STYLE FRONT PAGE & HYPERLOCAL MARKETPLACE
+    // =========================================================================
+    function renderFrontPage() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      // Filter Businesses
+      const matchingBusinesses = state.businesses.filter(biz => {
+        if (state.filterCity && biz.city !== state.filterCity) return false;
+        if (state.filterArea && biz.area !== state.filterArea) return false;
+        if (state.filterVertical !== "all" && biz.vertical !== state.filterVertical) return false;
+        if (state.quickChip === "open" && !biz.isOpen) return false;
+        if (state.quickChip === "veg" && !biz.pureVeg) return false;
+        if (state.quickChip === "fssai" && !(biz.fssaiNumber && biz.fssaiNumber.length === 14)) return false;
+        if (state.quickChip === "sameday" && !biz.sameDay) return false;
+
+        if (q) {
+          const inBiz = biz.name.toLowerCase().includes(q) ||
+                        biz.ownerName.toLowerCase().includes(q) ||
+                        biz.street.toLowerCase().includes(q) ||
+                        biz.area.toLowerCase().includes(q) ||
+                        biz.city.toLowerCase().includes(q);
+          const inItems = biz.items.some(it =>
+            it.name.toLowerCase().includes(q) ||
+            (it.subcategory || "").toLowerCase().includes(q)
+          );
+          if (!inBiz && !inItems) return false;
+        }
+        return true;
+      });
+
+      // Flatten SKUs (Products & Services) for IndiaMART SKU Feed
+      const matchingSkus = [];
+      matchingBusinesses.forEach(biz => {
+        biz.items.forEach(item => {
+          if (state.filterSubcategory && item.subcategory !== state.filterSubcategory) return;
+          if (state.quickChip === "veg" && item.diet !== "veg" && !biz.pureVeg) return;
+          if (q) {
+            const matchItem = item.name.toLowerCase().includes(q) ||
+                              (item.subcategory || "").toLowerCase().includes(q) ||
+                              biz.name.toLowerCase().includes(q) ||
+                              biz.street.toLowerCase().includes(q) ||
+                              biz.area.toLowerCase().includes(q);
+            if (!matchItem) return;
+          }
+          matchingSkus.push({ biz, item });
+        });
+      });
+
+      const allAreasFlat = state.filterCity
+        ? (CITY_AREAS[state.filterCity] || [])
+        : Object.values(CITY_AREAS).flat();
+
+      return `
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-5">
+          <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+            <!-- LEFT STICKY CATEGORY SIDEBAR (IndiaMART Directory Style) -->
+            <aside class="w-full lg:w-72 shrink-0 lg:sticky lg:top-[76px] bg-white rounded-2xl border border-sqborder overflow-hidden">
+              <div class="px-4 py-3.5 bg-sqbg/70 border-b border-sqborder flex items-center justify-between">
+                <h2 class="font-bold text-sm text-sqink flex items-center gap-2">
+                  <span>📂</span>
+                  <span data-i18n="dir_title">${escapeHTML(t("dir_title"))}</span>
+                </h2>
+                ${state.filterVertical !== "all" || state.filterSubcategory ? `
+                  <button onclick="clearCategoryFilters()" class="text-xs font-semibold text-sqblue-600 hover:underline">Reset</button>
+                ` : ""}
+              </div>
+
+              <!-- Mobile Horizontal / Desktop Vertical Directory List -->
+              <div class="flex lg:flex-col overflow-x-auto lg:overflow-x-visible no-scrollbar divide-x lg:divide-x-0 lg:divide-y divide-sqborder">
+                <button onclick="selectDirectoryVertical('all')" class="px-4 py-3 text-left text-xs sm:text-sm font-semibold whitespace-nowrap lg:whitespace-normal flex items-center justify-between gap-2 transition ${state.filterVertical === 'all' ? 'bg-sqblue-50 text-sqblue-700 font-bold' : 'text-sqink hover:bg-sqbg'}">
+                  <span class="flex items-center gap-2"><span>✨</span><span>All Neighborhood Categories</span></span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-sqbg text-sqslate font-bold">${state.businesses.reduce((s, b) => s + b.items.length, 0)}</span>
+                </button>
+
+                ${VERTICAL_DIRECTORY.map(v => {
+                  const isActive = state.filterVertical === v.id;
+                  const itemCount = state.businesses
+                    .filter(b => b.vertical === v.id)
+                    .reduce((s, b) => s + b.items.length, 0);
+                  return `
+                    <div class="shrink-0 lg:shrink">
+                      <button onclick="selectDirectoryVertical('${v.id}')" class="w-full px-4 py-3 text-left text-xs sm:text-sm font-semibold whitespace-nowrap lg:whitespace-normal flex items-center justify-between gap-2 transition ${isActive ? 'bg-sqblue-50 text-sqblue-700 font-bold' : 'text-sqink hover:bg-sqbg'}">
+                        <span class="flex items-center gap-2">
+                          <span>${v.icon}</span>
+                          <span>${escapeHTML(t(v.labelKey))}</span>
+                        </span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-sqbg text-sqslate font-bold">${itemCount}</span>
+                      </button>
+
+                      <!-- Clickable Subcategories (Shown on Desktop when expanded or active) -->
+                      <div class="hidden lg:flex flex-wrap gap-1.5 px-4 pb-3 pt-1 bg-white">
+                        ${v.subcategories.map(sub => `
+                          <button onclick="selectDirectorySubcategory('${v.id}', '${escapeHTML(sub)}')" class="text-[11px] px-2 py-1 rounded-md border transition ${state.filterSubcategory === sub ? 'bg-sqblue-600 text-white border-sqblue-600 font-bold' : 'bg-sqbg text-sqslate border-sqborder hover:border-slate-300 hover:text-sqink'}">
+                            ${escapeHTML(sub)}
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </aside>
+
+            <!-- RIGHT MAIN MARKETPLACE WORKSPACE -->
+            <div class="flex-1 min-w-0 w-full space-y-6">
+
+              <!-- SPLIT HERO + INDIAMART "GET QUOTES FROM NEARBY HOME BUSINESSES" CARD -->
+              <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <!-- Left Panel: Square Editorial Hero -->
+                <div class="xl:col-span-7 bg-white rounded-2xl border border-sqborder p-5 sm:p-7 flex flex-col justify-between">
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-saffron-50 text-saffron-700 border border-saffron-100 text-xs font-bold mb-3">
+                      <span>🏘️</span>
+                      <span data-i18n="hero_badge">${escapeHTML(t("hero_badge"))}</span>
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-sqink tracking-tight leading-snug mb-2.5" data-i18n="hero_title">
+                      ${escapeHTML(t("hero_title"))}
+                    </h1>
+                    <p class="text-sm text-sqslate leading-relaxed mb-5" data-i18n="hero_sub">
+                      ${escapeHTML(t("hero_sub"))}
+                    </p>
+                  </div>
+
+                  <!-- Quick Filter Chips -->
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-sqslate mb-2">Quick Neighborhood Filters</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${[
+                        { id: "all", label: t("chip_all") },
+                        { id: "open", label: "🟢 " + t("chip_open") },
+                        { id: "veg", label: "🥗 " + t("chip_veg") },
+                        { id: "fssai", label: "🛡️ " + t("chip_fssai") },
+                        { id: "sameday", label: "⚡ " + t("chip_sameday") }
+                      ].map(ch => `
+                        <button onclick="setQuickChip('${ch.id}')" class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${state.quickChip === ch.id ? 'bg-sqink text-white border-sqink' : 'bg-sqbg text-sqink border-sqborder hover:bg-slate-200/70'}">
+                          ${escapeHTML(ch.label)}
+                        </button>
+                      `).join("")}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Panel: IndiaMART Signature "Post Your Requirement / Get Quotes" Card -->
+                <div class="xl:col-span-5 bg-white rounded-2xl border-2 border-sqblue-600/25 p-5 sm:p-6 shadow-2xs">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded bg-sqblue-50 text-sqblue-700 text-[11px] font-extrabold uppercase">IndiaMART-Style Lead</span>
+                  </div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-sqink" data-i18n="rfq_title">${escapeHTML(t("rfq_title"))}</h2>
+                  <p class="text-xs text-sqslate mt-0.5 mb-3.5" data-i18n="rfq_sub">${escapeHTML(t("rfq_sub"))}</p>
+
+                  <form onsubmit="submitFrontPageQuote(event)" class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label class="block text-[11px] font-bold text-sqink mb-1" data-i18n="rfq_cat">${escapeHTML(t("rfq_cat"))}</label>
+                        <select id="rfq-vertical" class="w-full min-h-[40px] px-2.5 rounded-xl border border-sqborder bg-sqbg/50 text-xs font-semibold text-sqink focus:outline-none focus:border-sqblue-600">
+                          ${VERTICAL_DIRECTORY.map(v => `<option value="${v.id}">${v.icon} ${escapeHTML(t(v.labelKey))}</option>`).join("")}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-sqink mb-1" data-i18n="rfq_area">${escapeHTML(t("rfq_area"))}</label>
+                        <select id="rfq-area" class="w-full min-h-[40px] px-2.5 rounded-xl border border-sqborder bg-sqbg/50 text-xs font-semibold text-sqink focus:outline-none focus:border-sqblue-600">
+                          ${allAreasFlat.map(a => `<option value="${escapeHTML(a)}" ${state.filterArea === a ? "selected" : ""}>${escapeHTML(a)}</option>`).join("")}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block text-[11px] font-bold text-sqink mb-1" data-i18n="rfq_need">${escapeHTML(t("rfq_need"))} *</label>
+                      <input type="text" id="rfq-need" required placeholder="${escapeHTML(t("rfq_need_ph"))}" class="w-full min-h-[40px] px-3 rounded-xl border border-sqborder text-xs text-sqink focus:outline-none focus:border-sqblue-600" />
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <div class="flex-1 flex">
+                        <span class="inline-flex items-center px-2.5 rounded-l-xl bg-sqbg border border-r-0 border-sqborder text-xs font-bold text-sqslate">+91</span>
+                        <input type="tel" id="rfq-phone" required maxlength="10" pattern="[6-9][0-9]{9}" placeholder="${escapeHTML(t("rfq_phone"))}" class="w-full min-h-[40px] px-2.5 rounded-r-xl border border-sqborder text-xs text-sqink focus:outline-none focus:border-sqblue-600" />
+                      </div>
+                      <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-xs whitespace-nowrap transition">
+                        ${escapeHTML(t("rfq_submit"))} →
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </section>
+
+              <!-- VIEW MODE TABS: PRODUCTS & SERVICES (SKU FEED) vs VERIFIED HOME STORES -->
+              <section class="bg-white rounded-2xl border border-sqborder px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <button onclick="setFrontDisplayMode('skus')" class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${state.frontDisplayMode === 'skus' ? 'bg-sqblue-600 text-white shadow-2xs' : 'bg-sqbg text-sqink hover:bg-slate-200/70'}">
+                    <span>📦</span>
+                    <span data-i18n="tab_skus">${escapeHTML(t("tab_skus"))}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] ${state.frontDisplayMode === 'skus' ? 'bg-white/20 text-white' : 'bg-white text-sqslate'}">${matchingSkus.length}</span>
+                  </button>
+                  <button onclick="setFrontDisplayMode('stores')" class="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${state.frontDisplayMode === 'stores' ? 'bg-sqblue-600 text-white shadow-2xs' : 'bg-sqbg text-sqink hover:bg-slate-200/70'}">
+                    <span>🏪</span>
+                    <span data-i18n="tab_stores">${escapeHTML(t("tab_stores"))}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] ${state.frontDisplayMode === 'stores' ? 'bg-white/20 text-white' : 'bg-white text-sqslate'}">${matchingBusinesses.length}</span>
+                  </button>
+                </div>
+
+                <!-- Active Filter Breadcrumb -->
+                <div class="flex flex-wrap items-center gap-2 text-xs text-sqslate">
+                  ${state.filterCity ? `<span class="px-2.5 py-1 rounded-lg bg-sqbg font-semibold text-sqink">City: ${escapeHTML(state.filterCity)}</span>` : ""}
+                  ${state.filterArea ? `<span class="px-2.5 py-1 rounded-lg bg-sqbg font-semibold text-sqink">Area: ${escapeHTML(state.filterArea)}</span>` : ""}
+                  ${state.filterSubcategory ? `<span class="px-2.5 py-1 rounded-lg bg-sqblue-50 text-sqblue-700 font-bold">${escapeHTML(state.filterSubcategory)} ✕</span>` : ""}
+                </div>
+              </section>
+
+              <!-- FEED CONTENT -->
+              ${state.frontDisplayMode === "skus"
+                ? renderSkuFeedGrid(matchingSkus)
+                : renderVerifiedStoresGrid(matchingBusinesses)
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSkuFeedGrid(skuList) {
+      if (skuList.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border border-sqborder p-10 text-center">
+            <div class="text-4xl mb-2">🔍</div>
+            <h3 class="text-base font-bold text-sqink mb-1">No matching products or services found</h3>
+            <p class="text-xs text-sqslate mb-4">Try clearing your locality or category filters to see all neighborhood offerings.</p>
+            <button onclick="resetAllFrontFilters()" class="min-h-[42px] px-5 rounded-xl bg-sqblue-600 text-white font-semibold text-xs">Reset All Filters</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          ${skuList.map(({ biz, item }) => {
+            const v = getVertical(biz.vertical);
+            const hasFssai = biz.fssaiNumber && biz.fssaiNumber.length === 14;
+            return `
+              <article class="bg-white rounded-2xl border border-sqborder hover:border-sqblue-600/50 transition flex flex-col justify-between overflow-hidden">
+                <div>
+                  <!-- Clean Category Visual Header -->
+                  <div class="px-4 py-2.5 ${v.accentBg} border-b border-sqborder/60 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold flex items-center gap-1.5 truncate">
+                      <span>${v.icon}</span>
+                      <span class="truncate">${escapeHTML(item.subcategory || t(v.labelKey))}</span>
+                    </span>
+                    ${biz.isOpen
+                      ? `<span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">● ${escapeHTML(t("open_now"))}</span>`
+                      : `<span class="text-[11px] font-bold text-sqslate bg-white px-2 py-0.5 rounded-full border border-sqborder shrink-0">○ ${escapeHTML(t("closed_now"))}</span>`
+                    }
+                  </div>
+
+                  <div class="p-4">
+                    <!-- Bilingual Title + Diet Badge -->
+                    <div class="flex items-start gap-2 mb-1.5">
+                      <div class="mt-1">${renderDietBadge(item.diet)}</div>
+                      <h3 onclick="navigate('storefront', '${biz.id}')" class="font-bold text-sm sm:text-base text-sqink hover:text-sqblue-600 cursor-pointer leading-snug">
+                        ${escapeHTML(item.name)}
+                      </h3>
+                    </div>
+
+                    <!-- Unit / Pack Spec & Bold Price -->
+                    <div class="flex items-baseline justify-between gap-2 my-2.5 pb-2.5 border-b border-sqborder/70">
+                      <span class="text-xs font-medium text-sqslate bg-sqbg px-2.5 py-1 rounded-lg">${escapeHTML(item.unit || item.meta)}</span>
+                      <span class="text-lg font-extrabold text-sqink">${formatINR(item.price)}</span>
+                    </div>
+
+                    <!-- Seller Info & Masked Hyperlocal Address -->
+                    <div class="space-y-1 text-xs">
+                      <div class="flex items-center justify-between gap-2">
+                        <button onclick="navigate('storefront', '${biz.id}')" class="font-bold text-sqink hover:text-sqblue-600 truncate text-left">
+                          ${escapeHTML(biz.name)}
+                        </button>
+                      </div>
+                      <div class="text-sqslate truncate">
+                        📍 <strong class="text-sqink">${escapeHTML(biz.area)}</strong>, ${escapeHTML(biz.city)} • ${escapeHTML(biz.street)}
+                      </div>
+                      <div class="pt-1 flex flex-wrap items-center gap-1.5">
+                        ${v.isFood ? (
+                          hasFssai
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">🛡️ ${escapeHTML(t("fssai_verified"))}</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">🏠 ${escapeHTML(t("micro_kitchen"))}</span>`
+                        ) : `
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sqblue-50 text-sqblue-700 border border-sqblue-100 text-[11px] font-semibold">✓ ${escapeHTML(t("verified_neighbor"))}</span>
+                        `}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dual IndiaMART + Square Action Footer -->
+                <div class="p-3 bg-sqbg/60 border-t border-sqborder grid grid-cols-2 gap-2">
+                  ${!biz.isOpen || !item.inStock ? `
+                    <span class="min-h-[40px] px-2 rounded-xl bg-white border border-sqborder text-sqslate text-xs font-bold flex items-center justify-center">
+                      ${escapeHTML(t("sold_out"))}
+                    </span>
+                  ` : `
+                    <button onclick="addItemToCart('${biz.id}', '${item.id}')" class="min-h-[40px] px-2.5 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-xs transition">
+                      ${escapeHTML(t("btn_add_cart"))}
+                    </button>
+                  `}
+                  <button onclick="openItemQuoteModal('${biz.id}', '${item.id}')" class="min-h-[40px] px-2.5 rounded-xl bg-white hover:bg-sqbg border border-sqborder text-sqink font-bold text-xs transition">
+                    ${escapeHTML(t("btn_ask_quote"))}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderVerifiedStoresGrid(bizList) {
+      if (bizList.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border border-sqborder p-10 text-center">
+            <div class="text-4xl mb-2">🏪</div>
+            <h3 class="text-base font-bold text-sqink mb-1">No home stores match this filter</h3>
+            <button onclick="resetAllFrontFilters()" class="mt-3 min-h-[42px] px-5 rounded-xl bg-sqblue-600 text-white font-semibold text-xs">Reset Filters</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          ${bizList.map(biz => {
+            const v = getVertical(biz.vertical);
+            const hasFssai = biz.fssaiNumber && biz.fssaiNumber.length === 14;
+            const minPrice = biz.items.length ? Math.min(...biz.items.map(i => i.price)) : 0;
+            return `
+              <article onclick="navigate('storefront', '${biz.id}')" class="bg-white rounded-2xl border border-sqborder hover:border-sqblue-600/60 transition cursor-pointer flex flex-col justify-between overflow-hidden group">
+                <div>
+                  <div class="px-5 py-3 ${v.accentBg} border-b border-sqborder/60 flex items-center justify-between">
+                    <span class="text-xs font-bold flex items-center gap-1.5">
+                      <span>${v.icon}</span>
+                      <span>${escapeHTML(t(v.labelKey))}</span>
+                    </span>
+                    ${biz.isOpen
+                      ? `<span class="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">● ${escapeHTML(t("open_now"))}</span>`
+                      : `<span class="text-[11px] font-bold text-sqslate bg-white px-2.5 py-0.5 rounded-full border border-sqborder">○ ${escapeHTML(t("closed_now"))}</span>`
+                    }
+                  </div>
+
+                  <div class="p-5">
+                    <h3 class="text-base sm:text-lg font-extrabold text-sqink group-hover:text-sqblue-600 transition leading-snug mb-1">
+                      ${escapeHTML(biz.name)}
+                    </h3>
+                    <div class="text-xs text-sqslate font-semibold mb-3">
+                      Owner: <span class="text-sqink">${escapeHTML(biz.ownerName)}</span>
+                    </div>
+
+                    <div class="bg-sqbg rounded-xl p-3 border border-sqborder/80 mb-3 text-xs">
+                      <div class="font-bold text-sqink">📍 ${escapeHTML(biz.area)}, ${escapeHTML(biz.city)}</div>
+                      <div class="text-sqslate mt-0.5">${escapeHTML(biz.street)}</div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5 mb-4">
+                      ${v.isFood ? (
+                        hasFssai
+                          ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">🛡️ ${escapeHTML(t("fssai_verified"))}</span>`
+                          : `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">🏠 ${escapeHTML(t("micro_kitchen"))}</span>`
+                      ) : `<span class="px-2 py-0.5 rounded bg-sqblue-50 text-sqblue-700 text-[11px] font-semibold">✓ ${escapeHTML(t("verified_neighbor"))}</span>`}
+                    </div>
+
+                    <div class="border-t border-sqborder pt-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-sqslate mb-1.5">Top 3 Specialties</div>
+                      <ul class="space-y-1.5">
+                        ${biz.items.slice(0, 3).map(it => `
+                          <li class="flex items-center justify-between text-xs gap-2">
+                            <span class="flex items-center gap-1.5 text-sqink font-medium truncate">
+                              ${renderDietBadge(it.diet)}
+                              <span class="truncate">${escapeHTML(it.name)}</span>
+                            </span>
+                            <span class="font-bold text-sqink shrink-0">${formatINR(it.price)}</span>
+                          </li>
+                        `).join("")}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="px-5 py-3 bg-sqbg/70 border-t border-sqborder flex items-center justify-between">
+                  <span class="text-xs text-sqslate">${escapeHTML(t("starts_at"))} <strong class="text-sm text-sqink">${formatINR(minPrice)}</strong></span>
+                  <span class="text-xs font-bold text-sqblue-600 group-hover:translate-x-0.5 transition">${escapeHTML(t("btn_open_store"))}</span>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function selectDirectoryVertical(vId) {
+      state.filterVertical = vId;
+      state.filterSubcategory = "";
+      render();
+    }
+    function selectDirectorySubcategory(vId, sub) {
+      state.filterVertical = vId;
+      state.filterSubcategory = state.filterSubcategory === sub ? "" : sub;
+      render();
+    }
+    function clearCategoryFilters() {
+      state.filterVertical = "all";
+      state.filterSubcategory = "";
+      render();
+    }
+    function setQuickChip(chip) {
+      state.quickChip = chip;
+      render();
+    }
+    function setFrontDisplayMode(mode) {
+      state.frontDisplayMode = mode;
+      render();
+    }
+    function resetAllFrontFilters() {
+      state.filterCity = "";
+      state.filterArea = "";
+      state.searchQuery = "";
+      state.filterVertical = "all";
+      state.filterSubcategory = "";
+      state.quickChip = "all";
+      render();
+    }
+
+    // Front Page RFQ Lead Submission
+    function submitFrontPageQuote(e) {
+      e.preventDefault();
+      const vertical = document.getElementById("rfq-vertical").value;
+      const area = document.getElementById("rfq-area").value;
+      const requirement = document.getElementById("rfq-need").value.trim();
+      const phone = document.getElementById("rfq-phone").value.trim();
+
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        showToast("Please enter a valid 10-digit Indian mobile number.", "error");
+        return;
+      }
+
+      // Match a relevant business in that vertical/area (defaulting to biz-1 for easy demo visibility)
+      const targetBiz = state.businesses.find(b => b.vertical === vertical && b.area === area) ||
+                        state.businesses.find(b => b.vertical === vertical) ||
+                        state.businesses[0];
+
+      const newRfq = {
+        id: "RFQ-" + Math.floor(100 + Math.random() * 900),
+        vertical,
+        targetBusinessId: targetBiz.id,
+        targetItemName: "Custom Neighborhood Requirement",
+        customerName: "Neighbor Enquiry",
+        customerPhone: phone,
+        area,
+        requirement,
+        status: "pending",
+        quotedPrice: null,
+        ownerReply: "",
+        createdAt: "Just now"
+      };
+
+      state.quotes.unshift(newRfq);
+      saveState();
+      document.getElementById("rfq-need").value = "";
+      document.getElementById("rfq-phone").value = "";
+      showToast(`Quote request ${newRfq.id} sent to nearby ${area} home businesses!`, "success");
+    }
+
+    // Item-Specific Bulk / Custom Quote Modal
+    function openItemQuoteModal(bizId, itemId) {
+      const biz = state.businesses.find(b => b.id === bizId);
+      const item = biz ? biz.items.find(i => i.id === itemId) : null;
+      if (!biz || !item) return;
+
+      const panel = document.getElementById("quote-modal-panel");
+      panel.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <span class="px-2.5 py-0.5 rounded bg-sqblue-50 text-sqblue-700 text-xs font-extrabold">Ask Bulk / Custom Quote</span>
+          <button onclick="closeQuoteModal()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-sqbg text-sqslate font-bold">✕</button>
+        </div>
+        <h3 class="font-extrabold text-base text-sqink mb-0.5">${escapeHTML(item.name)}</h3>
+        <p class="text-xs text-sqslate mb-4">From <strong>${escapeHTML(biz.name)}</strong> (${escapeHTML(biz.area)}) • Base Price: ${formatINR(item.price)}</p>
+
+        <form onsubmit="submitItemQuoteModal(event, '${biz.id}', '${item.id}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-sqink mb-1">Your Name *</label>
+            <input type="text" id="iq-name" required placeholder="e.g. Anitha Krishnan" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sqink mb-1">10-Digit Mobile Number *</label>
+            <input type="tel" id="iq-phone" required maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9840123456" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sqink mb-1">Quantity & Custom Details *</label>
+            <textarea id="iq-details" required rows="2" placeholder="e.g. Need 15 packs for Saturday evening function, less spicy." class="w-full p-3 rounded-xl border border-sqborder text-sm"></textarea>
+          </div>
+          <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm">
+            Send Quote Request to Owner
+          </button>
+        </form>
+      `;
+      document.getElementById("quote-modal").classList.remove("hidden");
+    }
+
+    function closeQuoteModal() {
+      document.getElementById("quote-modal").classList.add("hidden");
+    }
+
+    function submitItemQuoteModal(e, bizId, itemId) {
+      e.preventDefault();
+      const biz = state.businesses.find(b => b.id === bizId);
+      const item = biz.items.find(i => i.id === itemId);
+      const customerName = document.getElementById("iq-name").value.trim();
+      const customerPhone = document.getElementById("iq-phone").value.trim();
+      const requirement = document.getElementById("iq-details").value.trim();
+
+      if (!/^[6-9]\d{9}$/.test(customerPhone)) {
+        showToast("Enter a valid 10-digit Indian mobile number.", "error");
+        return;
+      }
+
+      const rfq = {
+        id: "RFQ-" + Math.floor(100 + Math.random() * 900),
+        vertical: biz.vertical,
+        targetBusinessId: biz.id,
+        targetItemName: item.name,
+        customerName,
+        customerPhone,
+        area: biz.area,
+        requirement,
+        status: "pending",
+        quotedPrice: null,
+        ownerReply: "",
+        createdAt: "Just now"
+      };
+      state.quotes.unshift(rfq);
+      saveState();
+      closeQuoteModal();
+      showToast(`Custom quote ${rfq.id} sent to ${biz.ownerName}!`, "success");
+    }
+
+    // =========================================================================
+    // 8. PAGE 2: SQUARE ONLINE-STYLE MERCHANT STOREFRONT PAGE
+    // =========================================================================
+    let storeSearchTerm = "";
+    let storeSubcatFilter = "all";
+
+    function renderStorefrontPage() {
+      const biz = state.businesses.find(b => b.id === state.selectedBusinessId) || state.businesses[0];
+      if (!biz) return "";
+      const v = getVertical(biz.vertical);
+      const hasFssai = biz.fssaiNumber && biz.fssaiNumber.length === 14;
+      const subcats = ["all", ...new Set(biz.items.map(i => i.subcategory || "General"))];
+
+      const visibleItems = biz.items.filter(item => {
+        if (storeSubcatFilter !== "all" && (item.subcategory || "General") !== storeSubcatFilter) return false;
+        if (storeSearchTerm && !item.name.toLowerCase().includes(storeSearchTerm.toLowerCase())) return false;
+        return true;
+      });
+
+      return `
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-6">
+          <button onclick="navigate('front')" class="min-h-[42px] px-3.5 py-2 mb-4 rounded-xl bg-white border border-sqborder hover:bg-sqbg text-xs sm:text-sm font-bold text-sqink inline-flex items-center gap-1.5">
+            ${escapeHTML(t("back_front"))}
+          </button>
+
+          <!-- Square Editorial Storefront Header -->
+          <section class="bg-white rounded-2xl border border-sqborder p-6 sm:p-8 mb-6">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                  <span class="px-2.5 py-1 rounded-lg ${v.accentBg} text-xs font-bold">${v.icon} ${escapeHTML(t(v.labelKey))}</span>
+                  ${biz.isOpen
+                    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">● ${escapeHTML(t("open_now"))}</span>`
+                    : `<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold">○ ${escapeHTML(t("closed_now"))}</span>`
+                  }
+                  ${v.isFood ? (
+                    hasFssai
+                      ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">🛡️ ${escapeHTML(t("fssai_verified"))} (${escapeHTML(biz.fssaiNumber)})</span>`
+                      : `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">🏠 ${escapeHTML(t("micro_kitchen"))}</span>`
+                  ) : ""}
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-sqink tracking-tight mb-1.5">${escapeHTML(biz.name)}</h1>
+                <p class="text-xs sm:text-sm font-semibold text-sqslate mb-3">
+                  By <span class="text-sqink">${escapeHTML(biz.ownerName)}</span> • 🕒 ${escapeHTML(biz.hours)}
+                </p>
+                <p class="text-sm text-sqslate max-w-2xl leading-relaxed">${escapeHTML(biz.bio)}</p>
+              </div>
+
+              <!-- Address Privacy Guardrail Box -->
+              <div class="bg-sqbg rounded-2xl border border-sqborder p-4 md:w-72 shrink-0">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-sqslate mb-1">Neighborhood Location</div>
+                <div class="text-sm font-bold text-sqink">${escapeHTML(biz.area)}, ${escapeHTML(biz.city)}</div>
+                <div class="text-xs text-sqslate mb-2">${escapeHTML(biz.street)}</div>
+                <div class="text-[11px] text-sqslate bg-white p-2 rounded-lg border border-sqborder mb-3">
+                  🔒 Exact door/flat number is shared automatically after order acceptance.
+                </div>
+                <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+                  ${biz.pickup ? `<span class="px-2.5 py-1 rounded-lg bg-white border border-sqborder text-sqink">🛍️ Pickup</span>` : ""}
+                  ${biz.delivery ? `<span class="px-2.5 py-1 rounded-lg bg-white border border-sqborder text-sqink">🛵 Delivery</span>` : ""}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- In-Store Category Pills & Search -->
+          <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              ${subcats.map(sc => `
+                <button onclick="setStoreSubcat('${escapeHTML(sc)}')" class="min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition ${storeSubcatFilter === sc ? 'bg-sqink text-white border-sqink' : 'bg-white text-sqink border-sqborder hover:bg-sqbg'}">
+                  ${sc === "all" ? "All Items" : escapeHTML(sc)}
+                </button>
+              `).join("")}
+            </div>
+            <input
+              type="text"
+              value="${escapeHTML(storeSearchTerm)}"
+              oninput="setStoreSearch(this.value)"
+              placeholder="Search in this store..."
+              class="min-h-[42px] px-3.5 rounded-xl bg-white border border-sqborder text-xs sm:text-sm text-sqink focus:outline-none focus:border-sqblue-600"
+            />
+          </section>
+
+          <!-- Square-Style Catalog Rows & Cards -->
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${visibleItems.map(item => {
+              const cartEntry = state.cart.find(c => c.itemId === item.id);
+              const qty = cartEntry ? cartEntry.qty : 0;
+              const note = cartEntry ? cartEntry.note : "";
+              return `
+                <div class="bg-white rounded-2xl border border-sqborder p-5 flex flex-col justify-between gap-3 ${!item.inStock ? 'opacity-65' : ''}">
+                  <div>
+                    <div class="flex items-start justify-between gap-3 mb-1.5">
+                      <div class="flex items-start gap-2">
+                        <div class="mt-1">${renderDietBadge(item.diet)}</div>
+                        <h3 class="font-bold text-base text-sqink leading-snug">${escapeHTML(item.name)}</h3>
+                      </div>
+                      <span class="font-extrabold text-base text-sqink shrink-0">${formatINR(item.price)}</span>
+                    </div>
+                    <p class="text-xs text-sqslate">${escapeHTML(item.unit || "")} • ${escapeHTML(item.meta || "")}</p>
+                  </div>
+
+                  <div class="pt-3 border-t border-sqborder/70">
+                    ${!biz.isOpen || !item.inStock ? `
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="px-3 py-1.5 rounded-lg bg-sqbg text-sqslate text-xs font-bold">${escapeHTML(t("sold_out"))}</span>
+                        <button onclick="openItemQuoteModal('${biz.id}', '${item.id}')" class="min-h-[40px] px-3 rounded-xl border border-sqborder text-xs font-bold text-sqink hover:bg-sqbg">
+                          Request Custom Quote
+                        </button>
+                      </div>
+                    ` : qty === 0 ? `
+                      <div class="flex items-center gap-2">
+                        <button onclick="addItemToCart('${biz.id}', '${item.id}')" class="flex-1 min-h-[44px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-xs sm:text-sm transition">
+                          ${escapeHTML(t("btn_add_cart"))}
+                        </button>
+                        <button onclick="openItemQuoteModal('${biz.id}', '${item.id}')" class="min-h-[44px] px-3 rounded-xl border border-sqborder hover:bg-sqbg text-xs font-bold text-sqink">
+                          Custom Quote
+                        </button>
+                      </div>
+                    ` : `
+                      <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                          <div class="inline-flex items-center rounded-xl border border-sqblue-600 overflow-hidden">
+                            <button onclick="changeCartItemQty('${item.id}', -1)" class="min-w-[42px] min-h-[40px] bg-sqblue-50 text-sqblue-700 font-extrabold text-base">−</button>
+                            <span class="px-4 font-extrabold text-sm text-sqink">${qty}</span>
+                            <button onclick="changeCartItemQty('${item.id}', 1)" class="min-w-[42px] min-h-[40px] bg-sqblue-600 text-white font-extrabold text-base">+</button>
+                          </div>
+                          <button onclick="openCheckoutDrawer()" class="text-xs font-bold text-sqblue-600 hover:underline">
+                            Open Cart (${formatINR(qty * item.price)}) →
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value="${escapeHTML(note)}"
+                          oninput="updateCartItemNote('${item.id}', this.value)"
+                          placeholder="Add note (e.g. Less oil, with lining)..."
+                          class="w-full min-h-[38px] px-3 rounded-xl bg-sqbg border border-sqborder text-xs text-sqink"
+                        />
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </section>
+        </div>
+      `;
+    }
+
+    function setStoreSubcat(sc) {
+      storeSubcatFilter = sc;
+      render();
+    }
+    function setStoreSearch(val) {
+      storeSearchTerm = val;
+      render();
+    }
+
+    // =========================================================================
+    // 9. SLIDE-OVER SQUARE CHECKOUT DRAWER & CART LOGIC
+    // =========================================================================
+    function addItemToCart(businessId, itemId) {
+      const biz = state.businesses.find(b => b.id === businessId);
+      const item = biz ? biz.items.find(i => i.id === itemId) : null;
+      if (!biz || !item || !item.inStock) return;
+
+      if (state.cart.length > 0 && state.cart[0].businessId !== businessId) {
+        state.cart = [];
+        showToast(`Started a new basket for ${biz.name}`, "info");
+      }
+
+      const existing = state.cart.find(c => c.itemId === itemId);
+      if (existing) {
+        if (existing.qty >= 20) {
+          showToast("Maximum 20 units per item allowed.", "error");
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          businessId,
+          itemId: item.id,
+          name: item.name,
+          price: item.price,
+          qty: 1,
+          note: ""
+        });
+      }
+      saveState();
+      render();
+      showToast(`Added "${item.name}" to cart`, "success");
+    }
+
+    function changeCartItemQty(itemId, delta) {
+      const idx = state.cart.findIndex(c => c.itemId === itemId);
+      if (idx === -1) return;
+      const next = state.cart[idx].qty + delta;
+      if (next <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (next > 20) {
+        showToast("Maximum 20 units per item allowed.", "error");
+        return;
+      } else {
+        state.cart[idx].qty = next;
+      }
+      saveState();
+      render();
+      if (!document.getElementById("checkout-drawer").classList.contains("hidden")) {
+        renderCheckoutDrawerContent();
+      }
+    }
+
+    function updateCartItemNote(itemId, val) {
+      const entry = state.cart.find(c => c.itemId === itemId);
+      if (entry) {
+        entry.note = val.slice(0, 120);
+        saveState();
+      }
+    }
+
+    function openCheckoutDrawer() {
+      renderCheckoutDrawerContent();
+      document.getElementById("checkout-drawer").classList.remove("hidden");
+    }
+
+    function closeCheckoutDrawer() {
+      document.getElementById("checkout-drawer").classList.add("hidden");
+    }
+
+    function renderCheckoutDrawerContent() {
+      const panel = document.getElementById("checkout-drawer-panel");
+      if (state.cart.length === 0) {
+        panel.innerHTML = `
+          <div class="px-6 py-4 border-b border-sqborder flex items-center justify-between">
+            <h2 class="font-extrabold text-lg text-sqink">${escapeHTML(t("checkout_title"))}</h2>
+            <button onclick="closeCheckoutDrawer()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-sqbg font-bold text-sqslate">✕</button>
+          </div>
+          <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div class="text-5xl mb-3">🧺</div>
+            <h3 class="font-bold text-base text-sqink mb-1">Your basket is empty</h3>
+            <p class="text-xs text-sqslate mb-5">Browse neighborhood home kitchens, pickles, tailoring, or tutors to add items.</p>
+            <button onclick="closeCheckoutDrawer(); navigate('front');" class="min-h-[44px] px-5 rounded-xl bg-sqblue-600 text-white font-bold text-sm">
+              Explore Marketplace
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const biz = state.businesses.find(b => b.id === state.cart[0].businessId) || state.businesses[0];
+      const total = state.cart.reduce((s, c) => s + (c.qty * c.price), 0);
+
+      panel.innerHTML = `
+        <div class="px-6 py-4 border-b border-sqborder flex items-center justify-between bg-white">
+          <div>
+            <h2 class="font-extrabold text-lg text-sqink">${escapeHTML(t("checkout_title"))}</h2>
+            <div class="text-xs text-sqslate truncate max-w-[300px]">From ${escapeHTML(biz.name)}</div>
+          </div>
+          <button onclick="closeCheckoutDrawer()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-sqbg font-bold text-sqslate">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+          <!-- Cart Items -->
+          <div class="divide-y divide-sqborder border border-sqborder rounded-2xl p-4 bg-sqbg/40">
+            ${state.cart.map(c => `
+              <div class="py-3 first:pt-0 last:pb-0">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <div class="font-bold text-sm text-sqink">${escapeHTML(c.name)}</div>
+                    <div class="text-xs text-sqslate">${formatINR(c.price)} × ${c.qty}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <div class="inline-flex items-center rounded-lg bg-white border border-sqborder overflow-hidden">
+                      <button onclick="changeCartItemQty('${c.itemId}', -1)" class="min-w-[34px] min-h-[34px] font-bold hover:bg-sqbg">−</button>
+                      <span class="px-2 text-xs font-bold">${c.qty}</span>
+                      <button onclick="changeCartItemQty('${c.itemId}', 1)" class="min-w-[34px] min-h-[34px] font-bold hover:bg-sqbg">+</button>
+                    </div>
+                    <span class="font-extrabold text-sm text-sqink w-16 text-right">${formatINR(c.price * c.qty)}</span>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value="${escapeHTML(c.note)}"
+                  oninput="updateCartItemNote('${c.itemId}', this.value)"
+                  placeholder="Customization note (e.g. Less oil, extra chutney)..."
+                  class="w-full min-h-[36px] px-3 rounded-lg bg-white border border-sqborder text-xs"
+                />
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Checkout Form -->
+          <form id="drawer-checkout-form" onsubmit="submitDrawerOrder(event)" class="space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-sqbg rounded-xl border border-sqborder">
+              <button type="button" onclick="setDrawerFulfillment('delivery')" ${!biz.delivery ? 'disabled' : ''} class="min-h-[42px] rounded-lg text-xs font-bold transition ${state.checkoutFulfillment === 'delivery' ? 'bg-sqink text-white' : 'text-sqslate'} ${!biz.delivery ? 'opacity-40' : ''}">
+                🛵 ${escapeHTML(t("delivery"))}
+              </button>
+              <button type="button" onclick="setDrawerFulfillment('pickup')" ${!biz.pickup ? 'disabled' : ''} class="min-h-[42px] rounded-lg text-xs font-bold transition ${state.checkoutFulfillment === 'pickup' ? 'bg-sqink text-white' : 'text-sqslate'} ${!biz.pickup ? 'opacity-40' : ''}">
+                🛍️ ${escapeHTML(t("pickup"))}
+              </button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">${escapeHTML(t("cust_name"))} *</label>
+              <input type="text" id="drw-name" required placeholder="e.g. Priya Narayanan" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+              <p class="text-[11px] text-sqslate mt-1">${escapeHTML(t("cust_name_hint"))}</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">${escapeHTML(t("cust_phone"))} *</label>
+              <div class="flex">
+                <span class="inline-flex items-center px-3 rounded-l-xl bg-sqbg border border-r-0 border-sqborder text-xs font-bold text-sqslate">+91</span>
+                <input type="tel" id="drw-phone" required maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9840123456" class="w-full min-h-[42px] px-3 rounded-r-xl border border-sqborder text-sm" />
+              </div>
+              <p class="text-[11px] text-sqslate mt-1">${escapeHTML(t("cust_phone_hint"))}</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">${escapeHTML(t("cust_addr"))} *</label>
+              <textarea id="drw-addr" required rows="2" placeholder="e.g. Flat 3B, Lotus Enclave, 2nd Cross Street" class="w-full p-3 rounded-xl border border-sqborder text-sm"></textarea>
+              <p class="text-[11px] text-sqslate mt-1">${escapeHTML(t("cust_addr_hint"))}</p>
+            </div>
+          </form>
+        </div>
+
+        <div class="p-5 border-t border-sqborder bg-white">
+          <div class="flex items-center justify-between text-sm font-extrabold text-sqink mb-3">
+            <span>Total Direct Payable</span>
+            <span class="text-xl text-sqblue-600">${formatINR(total)}</span>
+          </div>
+          <button type="submit" form="drawer-checkout-form" class="w-full min-h-[48px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-extrabold text-sm transition">
+            ${escapeHTML(t("place_order"))} • ${formatINR(total)}
+          </button>
+        </div>
+      `;
+    }
+
+    function setDrawerFulfillment(mode) {
+      state.checkoutFulfillment = mode;
+      renderCheckoutDrawerContent();
+    }
+
+    function submitDrawerOrder(e) {
+      e.preventDefault();
+      if (state.cart.length === 0) return;
+
+      const customerName = document.getElementById("drw-name").value.trim();
+      const customerPhone = document.getElementById("drw-phone").value.trim();
+      const customerAddress = document.getElementById("drw-addr").value.trim();
+
+      if (!/^[6-9]\d{9}$/.test(customerPhone)) {
+        showToast("Please enter a valid 10-digit Indian mobile number.", "error");
+        return;
+      }
+
+      const biz = state.businesses.find(b => b.id === state.cart[0].businessId);
+      const total = state.cart.reduce((s, c) => s + (c.qty * c.price), 0);
+      const orderId = "ORD-" + Math.floor(1000 + Math.random() * 9000);
+
+      const newOrder = {
+        id: orderId,
+        businessId: biz.id,
+        businessName: biz.name,
+        businessPhone: biz.phone,
+        businessUpi: biz.upiId,
+        businessAreaStreet: `${biz.area} • ${biz.street}`,
+        businessPrivateDoorNo: biz.privateDoorNo,
+        customerName,
+        customerPhone,
+        fulfillment: state.checkoutFulfillment,
+        customerAddress,
+        items: state.cart.map(c => ({ name: c.name, qty: c.qty, price: c.price, note: c.note })),
+        total,
+        status: "new",
+        createdAt: "Just now"
+      };
+
+      state.orders.unshift(newOrder);
+      state.cart = [];
+      state.trackedOrderId = orderId;
+      saveState();
+      closeCheckoutDrawer();
+      showToast(`Order ${orderId} placed! Sent to ${biz.ownerName}.`, "success");
+      navigate("tracker", orderId);
+    }
+
+    // =========================================================================
+    // 10. PAGE 3: LIVE 5-STEP ORDER TRACKER
+    // =========================================================================
+    function renderTrackerPage() {
+      const order = state.orders.find(o => o.id.toUpperCase() === (state.trackedOrderId || "").toUpperCase());
+      const steps = [
+        { key: "new", label: t("step_1") },
+        { key: "accepted", label: t("step_2") },
+        { key: "preparing", label: t("step_3") },
+        { key: "ready", label: t("step_4") },
+        { key: "completed", label: t("step_5") }
+      ];
+      const rankMap = { new: 0, accepted: 1, preparing: 2, ready: 3, completed: 4, cancelled: -1 };
+      const currentRank = order ? (rankMap[order.status] ?? 0) : 0;
+
+      // Guardrails
+      const isAddressUnlocked = order && ["accepted", "preparing", "ready", "completed"].includes(order.status);
+      const canCancel = order && ["new", "accepted"].includes(order.status);
+
+      return `
+        <div class="max-w-3xl mx-auto px-3 sm:px-6 py-6">
+          <div class="bg-white rounded-2xl border border-sqborder p-6 mb-6">
+            <h1 class="text-2xl font-extrabold text-sqink mb-1">${escapeHTML(t("track_title"))}</h1>
+            <p class="text-xs sm:text-sm text-sqslate mb-4">${escapeHTML(t("track_sub"))}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-4">
+              <input type="text" id="trk-id-inp" value="${escapeHTML(state.trackedOrderId)}" placeholder="Order ID (e.g. ORD-4821)" class="sm:col-span-5 min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm font-bold uppercase" />
+              <input type="tel" id="trk-phone-inp" value="${escapeHTML(state.trackedPhoneInput)}" maxlength="10" placeholder="Mobile Number (Optional)" class="sm:col-span-4 min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+              <button onclick="performOrderLookup()" class="sm:col-span-3 min-h-[44px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm">
+                Track Order
+              </button>
+            </div>
+
+            <!-- 1-Click Demo Order Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-sqslate">Demo Orders:</span>
+              ${state.orders.slice(0, 4).map(o => `
+                <button onclick="selectTrackerOrder('${o.id}')" class="min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold border transition ${state.trackedOrderId === o.id ? 'bg-sqink text-white border-sqink' : 'bg-sqbg text-sqink border-sqborder hover:border-slate-400'}">
+                  ${escapeHTML(o.id)} (${escapeHTML(o.status.toUpperCase())})
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          ${!order ? `
+            <div class="bg-white rounded-2xl border border-sqborder p-8 text-center">
+              <div class="text-4xl mb-2">📦</div>
+              <p class="font-bold text-sqink">Order not found</p>
+              <p class="text-xs text-sqslate mt-1">Click one of the demo Order IDs above to inspect live tracking.</p>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-sqborder p-6 space-y-6">
+              <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-sqborder">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2.5 py-0.5 rounded bg-sqbg font-extrabold text-sm text-sqink">${escapeHTML(order.id)}</span>
+                    <span class="text-xs text-sqslate">${escapeHTML(order.createdAt)}</span>
+                  </div>
+                  <h2 class="text-lg font-extrabold text-sqink">${escapeHTML(order.businessName)}</h2>
+                  <p class="text-xs text-sqslate mt-0.5">Customer: <strong>${escapeHTML(order.customerName)}</strong> (+91 ${escapeHTML(order.customerPhone)})</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-sqslate">Total Amount</div>
+                  <div class="text-2xl font-extrabold text-sqblue-600">${formatINR(order.total)}</div>
+                </div>
+              </div>
+
+              <!-- 5-Step Square Progress Bar -->
+              ${order.status === "cancelled" ? `
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 font-bold text-sm">
+                  ✕ This order was cancelled.
+                </div>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                  ${steps.map((st, idx) => {
+                    const done = idx <= currentRank;
+                    const active = idx === currentRank;
+                    return `
+                      <div class="p-3 rounded-xl border ${active ? 'bg-sqblue-50 border-sqblue-600 ring-2 ring-sqblue-600/15' : done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-sqbg border-sqborder opacity-60'} flex sm:flex-col items-center sm:text-center gap-2.5">
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold ${active ? 'bg-sqblue-600 text-white' : done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-sqslate'}">
+                          ${done ? '✓' : idx + 1}
+                        </div>
+                        <div class="text-xs font-bold text-sqink leading-tight">${escapeHTML(st.label)}</div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              `}
+
+              <!-- Address Privacy Guardrail Card -->
+              <div class="rounded-xl p-4 border ${isAddressUnlocked ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider mb-1 ${isAddressUnlocked ? 'text-emerald-800' : 'text-amber-800'}">
+                  ${isAddressUnlocked ? '🔓 Pickup / Store Door Number Unlocked' : '🔒 Address Privacy Guardrail'}
+                </div>
+                <div class="text-sm font-bold text-sqink">${escapeHTML(order.businessAreaStreet)}</div>
+                ${isAddressUnlocked ? `
+                  <div class="text-sm font-extrabold text-emerald-900 mt-1">Door / Flat: ${escapeHTML(order.businessPrivateDoorNo)}</div>
+                ` : `
+                  <div class="text-xs text-amber-900 mt-1">Exact door/flat number is revealed automatically once the owner accepts your order.</div>
+                `}
+              </div>
+
+              <!-- UPI Copy + 1-Tap WhatsApp Summary -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-sqbg rounded-xl border border-sqborder p-4 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-sqslate">Direct UPI ID</div>
+                    <div class="text-sm font-extrabold text-sqink truncate">${escapeHTML(order.businessUpi)}</div>
+                  </div>
+                  <button onclick="copyUpiId('${escapeHTML(order.businessUpi)}')" class="min-h-[38px] px-3 rounded-lg bg-white border border-sqborder text-xs font-bold text-sqink hover:bg-slate-100 shrink-0">
+                    📋 Copy UPI
+                  </button>
+                </div>
+
+                <button onclick="openCustomerWaSummary('${order.id}')" class="min-h-[54px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                  <span>💬</span> Share Order Summary on WhatsApp
+                </button>
+              </div>
+
+              <!-- Cancellation Lock Guardrail -->
+              ${order.status !== "cancelled" && order.status !== "completed" ? `
+                <div class="pt-4 border-t border-sqborder flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  ${canCancel ? `
+                    <span class="text-xs text-sqslate">Need to cancel? Allowed before preparation starts.</span>
+                    <button onclick="cancelCustomerOrder('${order.id}')" class="min-h-[42px] px-4 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold">
+                      ${escapeHTML(t("cancel_order"))}
+                    </button>
+                  ` : `
+                    <div class="w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+                      ⚠️ ${escapeHTML(t("cancel_locked"))} (Owner: +91 ${escapeHTML(order.businessPhone)})
+                    </div>
+                  `}
+                </div>
+              ` : ""}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function performOrderLookup() {
+      const idVal = document.getElementById("trk-id-inp").value.trim().toUpperCase();
+      const phVal = document.getElementById("trk-phone-inp").value.trim();
+      state.trackedOrderId = idVal;
+      state.trackedPhoneInput = phVal;
+      saveState();
+      render();
+    }
+
+    function selectTrackerOrder(id) {
+      state.trackedOrderId = id;
+      saveState();
+      render();
+    }
+
+    function copyUpiId(upi) {
+      const ta = document.createElement("textarea");
+      ta.value = upi;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(`UPI ID "${upi}" copied!`, "success");
+      } catch (e) {
+        showToast("Unable to copy UPI ID.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openCustomerWaSummary(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const lines = o.items.map(i => `• ${i.qty}x ${i.name} (${formatINR(i.qty * i.price)})`).join("\n");
+      const msg = `Vanakkam / Namaskara! NammaLocal Order ${o.id}\nName: ${o.customerName}\nMode: ${o.fulfillment.toUpperCase()}\n\n${lines}\n\nTotal: ${formatINR(o.total)}`;
+      openWaModal(o.businessPhone, msg);
+    }
+
+    function cancelCustomerOrder(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o || !["new", "accepted"].includes(o.status)) return;
+      o.status = "cancelled";
+      saveState();
+      showToast(`Order ${orderId} cancelled.`, "info");
+      render();
+    }
+
+    // =========================================================================
+    // 11. PAGE 4: SQUARE POS / DASHBOARD OWNER CONSOLE & 3-STEP WIZARD
+    // =========================================================================
+    function renderOwnerWorkspace() {
+      if (state.showWizard) return renderNoviceWizard();
+      if (!state.loggedInOwnerBizId) return renderOwnerLoginScreen();
+      return renderSquareOwnerDashboard();
+    }
+
+    function renderOwnerLoginScreen() {
+      return `
+        <div class="max-w-md mx-auto px-4 py-8">
+          <div class="bg-white rounded-2xl border border-sqborder p-6 sm:p-8">
+            <div class="w-11 h-11 rounded-xl bg-sqink text-white flex items-center justify-center font-extrabold text-xl mb-4">
+              N
+            </div>
+            <h1 class="text-2xl font-extrabold text-sqink mb-1">${escapeHTML(t("owner_login_title"))}</h1>
+            <p class="text-xs sm:text-sm text-sqslate mb-5">
+              Accept customer orders, send price quotes, and toggle daily item stock in one tap.
+            </p>
+
+            <!-- Instant Demo Console Access -->
+            <button onclick="loginInstantDemoOwner()" class="w-full min-h-[48px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm mb-5 transition">
+              ${escapeHTML(t("demo_owner_btn"))}
+            </button>
+
+            <div class="relative flex py-2 items-center mb-5">
+              <div class="grow border-t border-sqborder"></div>
+              <span class="shrink mx-3 text-[11px] font-bold text-sqslate uppercase">Or Sign In</span>
+              <div class="grow border-t border-sqborder"></div>
+            </div>
+
+            <form onsubmit="submitOwnerLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-sqink mb-1">Registered Mobile Number</label>
+                <input type="tel" id="own-phone" required value="9840123456" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-sqink mb-1">4-Digit Security PIN</label>
+                <input type="password" id="own-pin" required maxlength="4" value="1234" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm tracking-widest" />
+                <p class="text-[11px] text-sqslate mt-1">Default demo PIN is <strong>1234</strong>.</p>
+              </div>
+              <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sqink hover:bg-slate-800 text-white font-bold text-sm">
+                Sign In
+              </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-sqborder">
+              <button onclick="openNoviceWizard()" class="w-full min-h-[46px] px-4 rounded-xl border-2 border-sqink text-sqink hover:bg-sqbg font-bold text-xs sm:text-sm transition">
+                ${escapeHTML(t("new_biz_btn"))}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function loginInstantDemoOwner() {
+      state.loggedInOwnerBizId = "biz-1";
+      state.ownerTab = "orders";
+      saveState();
+      showToast("Signed in as Meenakshi (Amma's Filter Coffee & Tiffins)", "success");
+      render();
+    }
+
+    function submitOwnerLogin(e) {
+      e.preventDefault();
+      const ph = document.getElementById("own-phone").value.trim();
+      const pin = document.getElementById("own-pin").value.trim();
+      const found = state.businesses.find(b => b.phone === ph && b.pin === pin);
+      if (!found) {
+        showToast("Invalid mobile number or PIN. Use 9840123456 / 1234.", "error");
+        return;
+      }
+      state.loggedInOwnerBizId = found.id;
+      saveState();
+      render();
+    }
+
+    function logoutOwnerConsole() {
+      state.loggedInOwnerBizId = null;
+      saveState();
+      render();
+    }
+
+    // -------------------------------------------------------------------------
+    // GUIDED 3-STEP NOVICE OWNER SETUP WIZARD
+    // -------------------------------------------------------------------------
+    function openNoviceWizard() {
+      state.showWizard = true;
+      state.wizardStep = 1;
+      render();
+    }
+
+    function closeNoviceWizard() {
+      state.showWizard = false;
+      render();
+    }
+
+    function renderNoviceWizard() {
+      const d = state.wizardDraft;
+      const cities = Object.keys(CITY_AREAS);
+      const areas = CITY_AREAS[d.city] || [];
+      const v = getVertical(d.vertical);
+
+      return `
+        <div class="max-w-2xl mx-auto px-4 py-6">
+          <div class="bg-white rounded-2xl border border-sqborder p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-sqblue-50 text-sqblue-700 text-xs font-extrabold">
+                Guided Setup • Step ${state.wizardStep} of 3
+              </span>
+              <button onclick="closeNoviceWizard()" class="text-xs font-bold text-sqslate hover:text-sqink min-h-[36px] px-2">✕ Close</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-6">
+              <div class="h-1.5 rounded-full ${state.wizardStep >= 1 ? 'bg-sqblue-600' : 'bg-sqborder'}"></div>
+              <div class="h-1.5 rounded-full ${state.wizardStep >= 2 ? 'bg-sqblue-600' : 'bg-sqborder'}"></div>
+              <div class="h-1.5 rounded-full ${state.wizardStep >= 3 ? 'bg-sqblue-600' : 'bg-sqborder'}"></div>
+            </div>
+
+            ${state.wizardStep === 1 ? `
+              <h1 class="text-xl font-extrabold text-sqink mb-1">Step 1: Business Identity & Street Location</h1>
+              <p class="text-xs text-sqslate mb-5">Simple details so neighbors on your street can discover you.</p>
+
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-sqink mb-1">Business Name (English & Regional Script) *</label>
+                  <input type="text" id="wz-name" value="${escapeHTML(d.name)}" placeholder="e.g. Revathi's Home Tiffins / ரேவதி டிபன்ஸ்" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  <p class="text-[11px] text-sqslate mt-1">Adding Tamil/Kannada/Malayalam/Telugu helps local neighbors find you easily.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Your Full Name *</label>
+                    <input type="text" id="wz-owner" value="${escapeHTML(d.ownerName)}" placeholder="e.g. Revathi Krishnan" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Category *</label>
+                    <select id="wz-vertical" onchange="updateWizardVal('vertical', this.value)" class="w-full min-h-[44px] px-3 rounded-xl border border-sqborder text-sm bg-white">
+                      ${VERTICAL_DIRECTORY.map(item => `<option value="${item.id}" ${d.vertical === item.id ? 'selected' : ''}>${item.icon} ${escapeHTML(t(item.labelKey))}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">City</label>
+                    <select id="wz-city" onchange="updateWizardCity(this.value)" class="w-full min-h-[44px] px-3 rounded-xl border border-sqborder text-sm bg-white">
+                      ${cities.map(c => `<option value="${escapeHTML(c)}" ${d.city === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Area / Locality</label>
+                    <select id="wz-area" class="w-full min-h-[44px] px-3 rounded-xl border border-sqborder text-sm bg-white">
+                      ${areas.map(a => `<option value="${escapeHTML(a)}" ${d.area === a ? 'selected' : ''}>${escapeHTML(a)}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-sqink mb-1">Public Street / Apartment Landmark *</label>
+                  <input type="text" id="wz-street" value="${escapeHTML(d.street)}" placeholder="e.g. 4th Main Road, Near Pillaiyar Temple" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  <p class="text-[11px] text-sqslate mt-1">Shown on your public storefront card.</p>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-sqink mb-1">Exact Flat / Door Number (Private) *</label>
+                  <input type="text" id="wz-door" value="${escapeHTML(d.privateDoorNo)}" placeholder="e.g. Flat 2A, Gokulam Apartments" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  <p class="text-[11px] text-emerald-700 mt-1">🔒 Hidden from the public. Shared with a customer only after you accept their order.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">WhatsApp Mobile Number *</label>
+                    <input type="tel" id="wz-phone" maxlength="10" value="${escapeHTML(d.phone)}" placeholder="9840000000" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">UPI ID for Payments *</label>
+                    <input type="text" id="wz-upi" value="${escapeHTML(d.upiId)}" placeholder="yourname@okicici" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  </div>
+                </div>
+
+                ${v.isFood ? `
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">14-Digit FSSAI Registration Number (Optional)</label>
+                    <input type="text" id="wz-fssai" maxlength="14" value="${escapeHTML(d.fssaiNumber)}" placeholder="e.g. 22423567001122" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                    <p class="text-[11px] text-sqslate mt-1">If left blank, your shop displays as a "Home-Based Micro Kitchen".</p>
+                  </div>
+                ` : ""}
+
+                <button onclick="nextWizardStep1()" class="w-full min-h-[48px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm">
+                  Continue to Step 2 →
+                </button>
+              </div>
+            ` : state.wizardStep === 2 ? `
+              <h1 class="text-xl font-extrabold text-sqink mb-1">Step 2: Add Your First Product or Service</h1>
+              <p class="text-xs text-sqslate mb-5">You can add more items anytime from your Owner Console.</p>
+
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-sqink mb-1">Item / Service Title *</label>
+                  <input type="text" id="wz-item-name" value="${escapeHTML(d.itemName)}" placeholder="e.g. Homemade Ragi Dosa (3 pcs)" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Price (₹) *</label>
+                    <input type="number" id="wz-item-price" min="1" value="${escapeHTML(d.itemPrice)}" placeholder="80" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Pack Unit / Duration</label>
+                    <input type="text" id="wz-item-unit" value="${escapeHTML(d.itemUnit)}" placeholder="e.g. 250g Jar or Per Session" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                  </div>
+                </div>
+
+                ${v.isFood ? `
+                  <div>
+                    <label class="block text-xs font-bold text-sqink mb-1">Dietary Tag</label>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${[
+                        { id: "veg", label: "🟢 Pure Veg" },
+                        { id: "egg", label: "🟠 Egg" },
+                        { id: "nonveg", label: "🟤 Non-Veg" }
+                      ].map(opt => `
+                        <button type="button" onclick="updateWizardVal('itemDiet', '${opt.id}')" class="min-h-[44px] rounded-xl border text-xs font-bold ${d.itemDiet === opt.id ? 'bg-emerald-50 border-emerald-600 text-emerald-900' : 'bg-white border-sqborder text-sqink'}">
+                          ${opt.label}
+                        </button>
+                      `).join("")}
+                    </div>
+                  </div>
+                ` : ""}
+
+                <div class="flex gap-3 pt-2">
+                  <button onclick="setWizardStep(1)" class="min-h-[48px] px-5 rounded-xl border border-sqborder text-sqink font-bold text-sm">← Back</button>
+                  <button onclick="nextWizardStep2()" class="flex-1 min-h-[48px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm">Continue to Step 3 →</button>
+                </div>
+              </div>
+            ` : `
+              <h1 class="text-xl font-extrabold text-sqink mb-1">Step 3: Pickup, Delivery & Store Hours</h1>
+              <p class="text-xs text-sqslate mb-5">Configure how neighbors receive orders from you.</p>
+
+              <div class="space-y-4">
+                <label class="flex items-center justify-between p-4 rounded-xl border border-sqborder bg-sqbg/50 cursor-pointer">
+                  <div>
+                    <div class="font-bold text-sm text-sqink">🛍️ Self Pickup</div>
+                    <div class="text-xs text-sqslate">Neighbors collect orders from your doorstep/gate.</div>
+                  </div>
+                  <input type="checkbox" id="wz-pickup" ${d.pickup ? 'checked' : ''} class="w-5 h-5 accent-sqblue-600" />
+                </label>
+
+                <label class="flex items-center justify-between p-4 rounded-xl border border-sqborder bg-sqbg/50 cursor-pointer">
+                  <div>
+                    <div class="font-bold text-sm text-sqink">🛵 Doorstep Neighborhood Delivery</div>
+                    <div class="text-xs text-sqslate">Deliver within your street or apartment community.</div>
+                  </div>
+                  <input type="checkbox" id="wz-delivery" ${d.delivery ? 'checked' : ''} class="w-5 h-5 accent-sqblue-600" />
+                </label>
+
+                <div>
+                  <label class="block text-xs font-bold text-sqink mb-1">Operating Hours</label>
+                  <input type="text" id="wz-hours" value="${escapeHTML(d.hours)}" class="w-full min-h-[44px] px-3.5 rounded-xl border border-sqborder text-sm" />
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                  <button onclick="setWizardStep(2)" class="min-h-[48px] px-5 rounded-xl border border-sqborder text-sqink font-bold text-sm">← Back</button>
+                  <button onclick="completeNoviceWizard()" class="flex-1 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">🚀 Launch Storefront & Console</button>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateWizardVal(k, v) {
+      state.wizardDraft[k] = v;
+      render();
+    }
+    function updateWizardCity(city) {
+      state.wizardDraft.city = city;
+      state.wizardDraft.area = (CITY_AREAS[city] || [])[0] || "";
+      render();
+    }
+    function setWizardStep(step) {
+      state.wizardStep = step;
+      render();
+    }
+    function nextWizardStep1() {
+      const name = document.getElementById("wz-name").value.trim();
+      const ownerName = document.getElementById("wz-owner").value.trim();
+      const street = document.getElementById("wz-street").value.trim();
+      const door = document.getElementById("wz-door").value.trim();
+      const phone = document.getElementById("wz-phone").value.trim();
+      const upi = document.getElementById("wz-upi").value.trim();
+      const fssaiEl = document.getElementById("wz-fssai");
+
+      if (!name || !ownerName || !street || !door || !/^[6-9]\d{9}$/.test(phone) || !upi) {
+        showToast("Please complete all required fields and enter a valid 10-digit mobile number.", "error");
+        return;
+      }
+
+      state.wizardDraft.name = name;
+      state.wizardDraft.ownerName = ownerName;
+      state.wizardDraft.area = document.getElementById("wz-area").value;
+      state.wizardDraft.street = street;
+      state.wizardDraft.privateDoorNo = door;
+      state.wizardDraft.phone = phone;
+      state.wizardDraft.upiId = upi;
+      state.wizardDraft.fssaiNumber = fssaiEl ? fssaiEl.value.trim() : "";
+      state.wizardStep = 2;
+      render();
+    }
+    function nextWizardStep2() {
+      const itemName = document.getElementById("wz-item-name").value.trim();
+      const price = Number(document.getElementById("wz-item-price").value);
+      if (!itemName || !price || price <= 0) {
+        showToast("Please enter an item title and valid price in ₹.", "error");
+        return;
+      }
+      state.wizardDraft.itemName = itemName;
+      state.wizardDraft.itemPrice = price;
+      state.wizardDraft.itemUnit = document.getElementById("wz-item-unit").value.trim() || "1 Unit";
+      state.wizardStep = 3;
+      render();
+    }
+    function completeNoviceWizard() {
+      const d = state.wizardDraft;
+      const v = getVertical(d.vertical);
+      const newId = "biz-" + Date.now();
+      const newBiz = {
+        id: newId,
+        name: d.name,
+        ownerName: d.ownerName,
+        vertical: d.vertical,
+        state: CITY_TO_STATE[d.city] || "Tamil Nadu",
+        city: d.city,
+        area: d.area,
+        street: d.street,
+        privateDoorNo: d.privateDoorNo,
+        phone: d.phone,
+        pin: "1234",
+        upiId: d.upiId,
+        fssaiNumber: v.isFood ? d.fssaiNumber : "",
+        isOpen: true,
+        pureVeg: v.isFood && d.itemDiet === "veg",
+        sameDay: true,
+        pickup: document.getElementById("wz-pickup").checked,
+        delivery: document.getElementById("wz-delivery").checked,
+        hours: document.getElementById("wz-hours").value.trim() || "8:00 AM – 8:00 PM",
+        bio: `Homemade & neighborhood-trusted offerings by ${d.ownerName} in ${d.area}.`,
+        items: [
+          {
+            id: "item-" + Date.now(),
+            name: d.itemName,
+            subcategory: v.subcategories[0],
+            unit: d.itemUnit,
+            price: Number(d.itemPrice),
+            diet: v.isFood ? d.itemDiet : "none",
+            meta: "Freshly prepared on order",
+            inStock: true
+          }
+        ]
+      };
+      state.businesses.unshift(newBiz);
+      state.loggedInOwnerBizId = newId;
+      state.showWizard = false;
+      state.ownerTab = "overview";
+      saveState();
+      showToast("Your home business storefront is now live!", "success");
+      render();
+    }
+
+    // -------------------------------------------------------------------------
+    // SQUARE POS / DASHBOARD OWNER CONSOLE (Left Dark Sidebar + Main Workspace)
+    // -------------------------------------------------------------------------
+    function renderSquareOwnerDashboard() {
+      const biz = state.businesses.find(b => b.id === state.loggedInOwnerBizId) || state.businesses[0];
+      if (!biz) return renderOwnerLoginScreen();
+
+      const myOrders = state.orders.filter(o => o.businessId === biz.id);
+      const myQuotes = state.quotes.filter(q => q.targetBusinessId === biz.id || q.vertical === biz.vertical);
+
+      const newOrdersCount = myOrders.filter(o => o.status === "new").length;
+      const activeOrdersCount = myOrders.filter(o => ["new", "accepted", "preparing", "ready"].includes(o.status)).length;
+      const pendingQuotesCount = myQuotes.filter(q => q.status === "pending").length;
+      const todayRevenue = myOrders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total, 0);
+
+      return `
+        <div class="min-h-[calc(100vh-120px)] flex flex-col lg:flex-row">
+          <!-- LEFT DARK SQUARE SIDEBAR -->
+          <aside class="w-full lg:w-64 bg-sqink text-white shrink-0 flex flex-col justify-between">
+            <div class="p-4">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Square POS Console</div>
+              <!-- Store Switcher for Easy Testing Across Seeded South Indian Owners -->
+              <select onchange="switchActiveOwnerStore(this.value)" aria-label="Switch Owner Store" class="w-full min-h-[42px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white focus:outline-none mb-4">
+                ${state.businesses.map(b => `<option value="${b.id}" ${b.id === biz.id ? 'selected' : ''}>${escapeHTML(b.name)}</option>`).join("")}
+              </select>
+
+              <nav class="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar">
+                ${[
+                  { id: "overview", icon: "📊", label: "Overview", badge: "" },
+                  { id: "orders", icon: "🧾", label: "Multi-Order Console", badge: newOrdersCount > 0 ? String(newOrdersCount) : "" },
+                  { id: "quotes", icon: "💬", label: "Custom Quotes", badge: pendingQuotesCount > 0 ? String(pendingQuotesCount) : "" },
+                  { id: "catalog", icon: "📦", label: "Items & Quick Stock", badge: String(biz.items.length) }
+                ].map(tab => `
+                  <button onclick="setOwnerConsoleTab('${tab.id}')" class="min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center justify-between gap-2 transition ${state.ownerTab === tab.id ? 'bg-sqblue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+                    <span class="flex items-center gap-2.5"><span>${tab.icon}</span><span>${tab.label}</span></span>
+                    ${tab.badge ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${state.ownerTab === tab.id ? 'bg-white text-sqblue-700' : 'bg-slate-700 text-white'}">${tab.badge}</span>` : ""}
+                  </button>
+                `).join("")}
+              </nav>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 hidden lg:block">
+              <button onclick="logoutOwnerConsole()" class="w-full min-h-[42px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+                Sign Out
+              </button>
+            </div>
+          </aside>
+
+          <!-- RIGHT MAIN WORKSPACE -->
+          <div class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+            <!-- Top Store Status Bar -->
+            <div class="bg-white rounded-2xl border border-sqborder p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-sqink">${escapeHTML(biz.name)}</h1>
+                <div class="text-xs text-sqslate">Owner: ${escapeHTML(biz.ownerName)} • ${escapeHTML(biz.area)}, ${escapeHTML(biz.city)}</div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="toggleOwnerOpenStatus('${biz.id}')" class="min-h-[44px] px-4 rounded-xl border-2 font-extrabold text-xs transition ${biz.isOpen ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'bg-red-50 border-red-600 text-red-800'}">
+                  Accepting Orders: ${biz.isOpen ? '🟢 OPEN' : '🔴 PAUSED'}
+                </button>
+                <button onclick="navigate('storefront', '${biz.id}')" class="min-h-[44px] px-3.5 rounded-xl bg-sqbg hover:bg-slate-200/70 border border-sqborder text-xs font-bold text-sqink">
+                  View Public Storefront ↗
+                </button>
+                <button onclick="logoutOwnerConsole()" class="lg:hidden min-h-[44px] px-3 rounded-xl border border-sqborder text-xs font-bold text-sqslate">
+                  Exit
+                </button>
+              </div>
+            </div>
+
+            ${state.ownerTab === "overview" ? renderOwnerOverviewTab(biz, myOrders, myQuotes, todayRevenue, activeOrdersCount, pendingQuotesCount)
+              : state.ownerTab === "orders" ? renderOwnerOrdersSplitView(myOrders)
+              : state.ownerTab === "quotes" ? renderOwnerQuotesTab(myQuotes)
+              : renderOwnerCatalogTab(biz)
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOwnerOverviewTab(biz, myOrders, myQuotes, todayRevenue, activeOrdersCount, pendingQuotesCount) {
+      return `
+        <div class="space-y-6">
+          <!-- 4 Square KPI Cards -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-sqborder p-5">
+              <div class="text-xs font-bold text-sqslate">Today's Revenue</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-sqink mt-1.5">${formatINR(todayRevenue)}</div>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-1">0% platform fee deducted</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-sqborder p-5">
+              <div class="text-xs font-bold text-sqslate">New & Active Orders</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-sqblue-600 mt-1.5">${activeOrdersCount}</div>
+              <div class="text-[11px] text-sqslate mt-1">Needs live status updates</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-sqborder p-5">
+              <div class="text-xs font-bold text-sqslate">Pending Quote Requests</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-saffron-600 mt-1.5">${pendingQuotesCount}</div>
+              <div class="text-[11px] text-sqslate mt-1">Bulk & custom neighbor leads</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-sqborder p-5">
+              <div class="text-xs font-bold text-sqslate">Active Catalog Items</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1.5">${biz.items.filter(i => i.inStock).length} / ${biz.items.length}</div>
+              <div class="text-[11px] text-sqslate mt-1">Listed on front page</div>
+            </div>
+          </div>
+
+          <!-- Quick Action Tiles -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button onclick="setOwnerConsoleTab('orders')" class="bg-white hover:border-sqblue-600 rounded-2xl border border-sqborder p-5 text-left transition">
+              <div class="text-2xl mb-2">🧾</div>
+              <div class="font-extrabold text-sm text-sqink">Open Multi-Order Console</div>
+              <div class="text-xs text-sqslate mt-0.5">Accept incoming orders & print/view receipts</div>
+            </button>
+            <button onclick="openAddItemModal('${biz.id}')" class="bg-white hover:border-sqblue-600 rounded-2xl border border-sqborder p-5 text-left transition">
+              <div class="text-2xl mb-2">➕</div>
+              <div class="font-extrabold text-sm text-sqink">Add New Product / Service</div>
+              <div class="text-xs text-sqslate mt-0.5">Publish a new dish, pack, or service slot</div>
+            </button>
+            <button onclick="setOwnerConsoleTab('quotes')" class="bg-white hover:border-sqblue-600 rounded-2xl border border-sqborder p-5 text-left transition">
+              <div class="text-2xl mb-2">💬</div>
+              <div class="font-extrabold text-sm text-sqink">Reply to Customer Quotes</div>
+              <div class="text-xs text-sqslate mt-0.5">Send custom ₹ pricing for bulk orders</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Tab 2: Square Master-Detail Split View for Multi-Order Console
+    function renderOwnerOrdersSplitView(myOrders) {
+      const filters = [
+        { id: "all", label: "All" },
+        { id: "new", label: "New Requests" },
+        { id: "preparing", label: "Preparing" },
+        { id: "ready", label: "Ready" },
+        { id: "completed", label: "Completed" }
+      ];
+
+      const filteredOrders = myOrders.filter(o => {
+        if (state.ownerOrderStatusFilter === "all") return true;
+        if (state.ownerOrderStatusFilter === "preparing") return ["accepted", "preparing"].includes(o.status);
+        return o.status === state.ownerOrderStatusFilter;
+      });
+
+      const activeReceipt = filteredOrders.find(o => o.id === state.selectedConsoleOrderId) || filteredOrders[0] || null;
+
+      return `
+        <div class="space-y-4">
+          <!-- Status Filter Pills -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            ${filters.map(f => `
+              <button onclick="setConsoleOrderFilter('${f.id}')" class="min-h-[40px] px-4 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition ${state.ownerOrderStatusFilter === f.id ? 'bg-sqink text-white border-sqink' : 'bg-white text-sqink border-sqborder hover:bg-sqbg'}">
+                ${f.label}
+              </button>
+            `).join("")}
+          </div>
+
+          ${filteredOrders.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-sqborder p-10 text-center">
+              <p class="font-bold text-sqink">No orders in this status filter</p>
+            </div>
+          ` : `
+            <!-- Master-Detail Split Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- Left Pane: Scrollable Incoming Orders List -->
+              <div class="lg:col-span-5 space-y-2.5 max-h-[640px] overflow-y-auto pr-1">
+                ${filteredOrders.map(o => {
+                  const isSelected = activeReceipt && activeReceipt.id === o.id;
+                  return `
+                    <button onclick="selectConsoleOrder('${o.id}')" class="w-full text-left bg-white rounded-2xl border p-4 transition ${isSelected ? 'border-sqblue-600 ring-2 ring-sqblue-600/15' : 'border-sqborder hover:border-slate-300'}">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-extrabold text-sm text-sqink">${escapeHTML(o.id)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${o.status === 'new' ? 'bg-sqblue-50 text-sqblue-700' : o.status === 'ready' ? 'bg-emerald-50 text-emerald-700' : 'bg-sqbg text-sqslate'}">
+                          ${escapeHTML(o.status)}
+                        </span>
+                      </div>
+                      <div class="font-bold text-sm text-sqink">${escapeHTML(o.customerName)}</div>
+                      <div class="flex items-center justify-between text-xs text-sqslate mt-1.5">
+                        <span>${o.items.reduce((s, i) => s + i.qty, 0)} items • ${o.fulfillment.toUpperCase()}</span>
+                        <span class="font-extrabold text-sm text-sqink">${formatINR(o.total)}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              <!-- Right Pane: Full Square Digital Receipt & 48px Tactile Actions -->
+              ${activeReceipt ? `
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-sqborder p-6 space-y-5">
+                  <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-sqborder">
+                    <div>
+                      <div class="flex items-center gap-2 mb-1">
+                        <span class="text-lg font-extrabold text-sqink">${escapeHTML(activeReceipt.id)}</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-sqbg text-sqink text-xs font-bold uppercase">${escapeHTML(activeReceipt.fulfillment)}</span>
+                      </div>
+                      <div class="text-sm font-bold text-sqink">${escapeHTML(activeReceipt.customerName)} • +91 ${escapeHTML(activeReceipt.customerPhone)}</div>
+                      <div class="text-xs text-sqslate mt-0.5">${escapeHTML(activeReceipt.createdAt)}</div>
+                    </div>
+                    <div class="text-right">
+                      <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                        Direct UPI / Cash
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Customer Delivery / Pickup Info -->
+                  <div class="bg-sqbg rounded-xl p-3.5 border border-sqborder text-xs">
+                    <span class="font-bold text-sqink">Delivery / Pickup Address:</span> ${escapeHTML(activeReceipt.customerAddress)}
+                  </div>
+
+                  <!-- Digital Receipt Line Items -->
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-sqslate mb-2">Receipt Items</div>
+                    <div class="divide-y divide-sqborder border border-sqborder rounded-xl px-4">
+                      ${activeReceipt.items.map(it => `
+                        <div class="py-3 flex items-start justify-between gap-3">
+                          <div>
+                            <div class="font-bold text-sm text-sqink">${it.qty} × ${escapeHTML(it.name)}</div>
+                            ${it.note ? `<div class="text-xs text-saffron-700 bg-saffron-50 px-2 py-0.5 rounded mt-1 inline-block font-semibold">Note: ${escapeHTML(it.note)}</div>` : ""}
+                          </div>
+                          <span class="font-extrabold text-sm text-sqink shrink-0">${formatINR(it.qty * it.price)}</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                    <div class="flex items-center justify-between pt-3 px-1 font-extrabold text-base text-sqink">
+                      <span>Receipt Total</span>
+                      <span class="text-xl text-sqblue-600">${formatINR(activeReceipt.total)}</span>
+                    </div>
+                  </div>
+
+                  <!-- Big 48px Square POS Action Buttons -->
+                  <div class="pt-3 border-t border-sqborder space-y-2.5">
+                    ${activeReceipt.status === "new" ? `
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button onclick="advanceConsoleOrderStatus('${activeReceipt.id}', 'accepted')" class="min-h-[48px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-extrabold text-sm">
+                          ✓ Accept Order
+                        </button>
+                        <button onclick="advanceConsoleOrderStatus('${activeReceipt.id}', 'cancelled')" class="min-h-[48px] px-4 rounded-xl border-2 border-red-200 text-red-700 hover:bg-red-50 font-bold text-sm">
+                          ✕ Decline
+                        </button>
+                      </div>
+                    ` : activeReceipt.status === "accepted" ? `
+                      <button onclick="advanceConsoleOrderStatus('${activeReceipt.id}', 'preparing')" class="w-full min-h-[48px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm">
+                        🍳 Mark Preparing
+                      </button>
+                    ` : activeReceipt.status === "preparing" ? `
+                      <button onclick="advanceConsoleOrderStatus('${activeReceipt.id}', 'ready')" class="w-full min-h-[48px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-extrabold text-sm">
+                        🛵 Mark Ready / Out for Delivery
+                      </button>
+                    ` : activeReceipt.status === "ready" ? `
+                      <button onclick="advanceConsoleOrderStatus('${activeReceipt.id}', 'completed')" class="w-full min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">
+                        ✓ Complete Order
+                      </button>
+                    ` : ""}
+
+                    <button onclick="sendConsoleWhatsAppUpdate('${activeReceipt.id}')" class="w-full min-h-[48px] px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-sm flex items-center justify-center gap-2">
+                      <span>💬</span> Send WhatsApp Update
+                    </button>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // Tab 3: Custom Quotes & Enquiries (IndiaMART Leads)
+    function renderOwnerQuotesTab(myQuotes) {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-sqink">Customer Bulk & Custom Quote Requests</h2>
+            <p class="text-xs text-sqslate">Neighbors requesting custom quantities or event orders from the front page.</p>
+          </div>
+
+          ${myQuotes.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-sqborder p-8 text-center text-sm text-sqslate">
+              No quote enquiries yet.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${myQuotes.map(q => `
+                <div class="bg-white rounded-2xl border border-sqborder p-5 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="px-2.5 py-0.5 rounded bg-sqblue-50 text-sqblue-700 text-xs font-extrabold">${escapeHTML(q.id)}</span>
+                      <span class="text-xs font-bold uppercase ${q.status === 'quoted' ? 'text-emerald-700' : 'text-saffron-600'}">
+                        ${q.status === 'quoted' ? '✓ Quote Sent' : '● Pending Reply'}
+                      </span>
+                    </div>
+                    <h3 class="font-bold text-sm text-sqink mb-1">${escapeHTML(q.targetItemName)}</h3>
+                    <div class="text-xs text-sqslate mb-2">From <strong>${escapeHTML(q.customerName)}</strong> (+91 ${escapeHTML(q.customerPhone)}) • ${escapeHTML(q.area)}</div>
+                    <div class="bg-sqbg p-3 rounded-xl border border-sqborder text-xs text-sqink">
+                      "${escapeHTML(q.requirement)}"
+                    </div>
+                  </div>
+
+                  ${q.status === "quoted" ? `
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                      <strong>Quoted Price Sent:</strong> ${formatINR(q.quotedPrice)} — ${escapeHTML(q.ownerReply)}
+                    </div>
+                  ` : `
+                    <form onsubmit="submitOwnerQuoteReply(event, '${q.id}')" class="space-y-2 pt-2 border-t border-sqborder">
+                      <div class="flex gap-2">
+                        <input type="number" id="qr-price-${q.id}" required min="1" placeholder="Quote Price (₹)" class="w-36 min-h-[42px] px-3 rounded-xl border border-sqborder text-xs font-bold" />
+                        <input type="text" id="qr-note-${q.id}" placeholder="Note (e.g. Ready by Sunday 12 PM)" class="flex-1 min-h-[42px] px-3 rounded-xl border border-sqborder text-xs" />
+                      </div>
+                      <button type="submit" class="w-full min-h-[42px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-xs">
+                        Send Custom Price Quote (₹)
+                      </button>
+                    </form>
+                  `}
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // Tab 4: Items & Quick Stock Manager
+    function renderOwnerCatalogTab(biz) {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-sqink">Items & 1-Tap Stock Control</h2>
+              <p class="text-xs text-sqslate">Switch any item to Sold Out in 1 tap when daily ingredients or slots run out.</p>
+            </div>
+            <button onclick="openAddItemModal('${biz.id}')" class="min-h-[44px] px-4 rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-xs sm:text-sm">
+              + Add Item / Service
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-sqborder divide-y divide-sqborder overflow-hidden">
+            ${biz.items.map(item => `
+              <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    ${renderDietBadge(item.diet)}
+                    <span class="font-bold text-sm text-sqink">${escapeHTML(item.name)}</span>
+                  </div>
+                  <div class="text-xs text-sqslate mt-0.5">${formatINR(item.price)} • ${escapeHTML(item.unit || "")} • ${escapeHTML(item.subcategory || "")}</div>
+                </div>
+
+                <button onclick="toggleCatalogItemStock('${biz.id}', '${item.id}')" class="min-h-[42px] px-4 rounded-xl border font-bold text-xs transition ${item.inStock ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'bg-sqbg border-sqborder text-sqslate'}">
+                  ${item.inStock ? '🟢 In Stock' : '⚪ Sold Out'}
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchActiveOwnerStore(bizId) {
+      state.loggedInOwnerBizId = bizId;
+      saveState();
+      render();
+    }
+    function setOwnerConsoleTab(tab) {
+      state.ownerTab = tab;
+      render();
+    }
+    function toggleOwnerOpenStatus(bizId) {
+      const biz = state.businesses.find(b => b.id === bizId);
+      if (!biz) return;
+      biz.isOpen = !biz.isOpen;
+      saveState();
+      showToast(`Store is now ${biz.isOpen ? "OPEN" : "PAUSED"}.`, "info");
+      render();
+    }
+    function setConsoleOrderFilter(f) {
+      state.ownerOrderStatusFilter = f;
+      render();
+    }
+    function selectConsoleOrder(id) {
+      state.selectedConsoleOrderId = id;
+      render();
+    }
+    function advanceConsoleOrderStatus(orderId, status) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = status;
+      saveState();
+      showToast(`Order ${orderId} updated to ${status.toUpperCase()}`, "success");
+      render();
+    }
+    function sendConsoleWhatsAppUpdate(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const map = {
+        new: "received",
+        accepted: `ACCEPTED! Pickup door address: ${o.businessPrivateDoorNo}, ${o.businessAreaStreet}`,
+        preparing: "currently being prepared fresh",
+        ready: "READY for pickup / out for delivery",
+        completed: "completed. Thank you!",
+        cancelled: "cancelled"
+      };
+      const msg = `Vanakkam ${o.customerName}! Your NammaLocal order *${o.id}* from *${o.businessName}* (${formatINR(o.total)}) is ${map[o.status] || o.status}.\nUPI ID: ${o.businessUpi}`;
+      openWaModal(o.customerPhone, msg);
+    }
+    function submitOwnerQuoteReply(e, quoteId) {
+      e.preventDefault();
+      const q = state.quotes.find(x => x.id === quoteId);
+      if (!q) return;
+      const price = Number(document.getElementById(`qr-price-${quoteId}`).value);
+      const reply = document.getElementById(`qr-note-${quoteId}`).value.trim() || "Available as requested.";
+      q.status = "quoted";
+      q.quotedPrice = price;
+      q.ownerReply = reply;
+      saveState();
+      showToast(`Custom quote ${formatINR(price)} sent to ${q.customerName}!`, "success");
+      render();
+    }
+    function toggleCatalogItemStock(bizId, itemId) {
+      const biz = state.businesses.find(b => b.id === bizId);
+      const item = biz ? biz.items.find(i => i.id === itemId) : null;
+      if (!item) return;
+      item.inStock = !item.inStock;
+      saveState();
+      showToast(`${item.name} marked ${item.inStock ? "In Stock" : "Sold Out"}`, "info");
+      render();
+    }
+
+    // Add Item Modal (Owner Console)
+    function openAddItemModal(bizId) {
+      const biz = state.businesses.find(b => b.id === bizId);
+      const v = getVertical(biz.vertical);
+      const panel = document.getElementById("add-item-modal-panel");
+      panel.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-base text-sqink">+ Add Product / Service</h3>
+          <button onclick="closeAddItemModal()" class="min-w-[40px] min-h-[40px] rounded-xl hover:bg-sqbg text-sqslate font-bold">✕</button>
+        </div>
+        <form onsubmit="saveNewModalItem(event, '${biz.id}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-sqink mb-1">Item / Service Name *</label>
+            <input type="text" id="mi-name" required placeholder="e.g. Rava Kesari or Saree Fall Stitching" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">Price (₹) *</label>
+              <input type="number" id="mi-price" required min="1" placeholder="120" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">Unit / Pack</label>
+              <input type="text" id="mi-unit" value="250g Pack" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sqink mb-1">Subcategory</label>
+            <select id="mi-subcat" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm bg-white">
+              ${v.subcategories.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("")}
+            </select>
+          </div>
+          ${v.isFood ? `
+            <div>
+              <label class="block text-xs font-bold text-sqink mb-1">Dietary Tag</label>
+              <select id="mi-diet" class="w-full min-h-[42px] px-3 rounded-xl border border-sqborder text-sm bg-white">
+                <option value="veg">🟢 Pure Vegetarian</option>
+                <option value="egg">🟠 Egg</option>
+                <option value="nonveg">🟤 Non-Vegetarian</option>
+              </select>
+            </div>
+          ` : ""}
+          <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sqblue-600 hover:bg-sqblue-700 text-white font-bold text-sm">
+            Save & Publish Item
+          </button>
+        </form>
+      `;
+      document.getElementById("add-item-modal").classList.remove("hidden");
+    }
+
+    function closeAddItemModal() {
+      document.getElementById("add-item-modal").classList.add("hidden");
+    }
+
+    function saveNewModalItem(e, bizId) {
+      e.preventDefault();
+      const biz = state.businesses.find(b => b.id === bizId);
+      const v = getVertical(biz.vertical);
+      const name = document.getElementById("mi-name").value.trim();
+      const price = Number(document.getElementById("mi-price").value);
+      const unit = document.getElementById("mi-unit").value.trim() || "1 Unit";
+      const subcategory = document.getElementById("mi-subcat").value;
+      const dietEl = document.getElementById("mi-diet");
+
+      biz.items.push({
+        id: "item-" + Date.now(),
+        name,
+        subcategory,
+        unit,
+        price,
+        diet: v.isFood && dietEl ? dietEl.value : "none",
+        meta: "Freshly prepared on order",
+        inStock: true
+      });
+      saveState();
+      closeAddItemModal();
+      showToast(`Published "${name}" to your storefront!`, "success");
+      render();
+    }
+
+    // =========================================================================
+    // 12. MASTER RENDER LOOP
+    // =========================================================================
+    function render() {
+      syncTopUtilityBar();
+      const main = document.getElementById("app-main");
+      if (!main) return;
+
+      if (state.view === "front") {
+        main.innerHTML = renderFrontPage();
+      } else if (state.view === "storefront") {
+        main.innerHTML = renderStorefrontPage();
+      } else if (state.view === "tracker") {
+        main.innerHTML = renderTrackerPage();
+      } else if (state.view === "owner") {
+        main.innerHTML = renderOwnerWorkspace();
+      } else {
+        main.innerHTML = renderFrontPage();
+      }
+    }
+
+    window.onload = function () {
+      loadState();
+      render();
+    };
+  </script>
+</body>
+</html>
