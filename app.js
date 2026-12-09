@@ -740,8 +740,6 @@ window.nl = {
     }
     showToast('Simulated inbound WhatsApp JOIN webhook!', 'info');
   },
-    else showToast(`Welcome back, ${res.business.ownerName}!`, 'success');
-  },
   showPinResetPrompt() {
     showToast('PIN Reset: For demo accounts use 1234, or contact your neighborhood coordinator.', 'info');
   },
